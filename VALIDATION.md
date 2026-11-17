@@ -1,0 +1,167 @@
+# 2026-10-11 验证记录
+
+## 软件已通过
+
+- `npm run build`：React/Vite 生产构建。
+- `npm test`：17项内容门控、真实输入分支、金句来源、声音匹配、测量单位与遥测时效测试。
+- `node tests/device.mjs`：任务领取、落盘ACK契约、确认观察、重试去重、凭证校验。
+- `node tests/live-device.mjs`：命令游标、运动遥测、重启/迟到包、WAV格式、人工转写、原话确认和下一问。
+- `node tests/voice-browser.mjs`：公开HTTPS入口，模拟麦克风采集→真实阿里云ASR→可编辑文字→确认保存；ASR成功不会自动生成记录。
+- `node tests/asr-adapter.mjs`：模拟转写服务验证WAV→候选文字，不把候选文字自动保存成观察。
+- `node tests/browser.mjs`：五站迁徙、动态分支、路牌导出、声音播放、离线导入、存档、二维码、四入口手机布局。
+- `node tests/revision.mjs`：旧存档、金句、落脚和不确定性、直接速度对比、竞猜两人揭晓与手机布局。
+- `node tests/motion-browser.mjs`：四入口、直接书页速度对比、点按→感受→路牌、模拟板端实时遥测、断联停止、手机宽度与文字兜底。
+- `node tests/offline-loop.mjs`：独立HTML断网分支、说话者、刷新恢复、记录导出。
+- `g++ -std=c++11 -Ifirmware/include firmware/test/motion.cpp`：静止、校准重置、零偏、0.5–2Hz平滑摆臂、传感器陈旧、停止和完成状态。
+
+Playwright运行需已安装Chromium；本工作区使用 `PLAYWRIGHT_BROWSERS_PATH=../../tmp/browsers`。设备HTTP测试使用模拟遥测。真实ASR测试使用公开语音样本作为浏览器模拟麦克风输入，不能当成实体手机或板子收音验证。
+
+## 本次固件构建与镜像验证
+
+- PlatformIO 完成本次全部应用源文件编译。宿主 C++ 测试覆盖摆臂峰值估算、停止保留峰值、校准及完成状态。
+- 常规链接受工作区随机写入延迟影响；使用同一原生链接器、同一输入参数和环境，将 ELF／map 输出到匿名内存，原生链接返回 0。随后顺序写回工作区。原先缓慢的链接任务主动停止，因此不把本次记作整条 `pio run` 的 SUCCESS。
+- 使用平台构建脚本相同的 esptool 参数生成镜像：ESP32-S3、DIO、80 MHz、16 MB Flash。
+- 新应用镜像 **1,539,280 字节**；六段，镜像 checksum 和 SHA-256 验证均通过，低于 5 MB 应用分区。
+- ELF SHA-256：`be2d26d67b5d83923ffcfb7a099b20e9f6d0f735c9b24193d422c2edd0ee58c4`。
+- 包中 bootloader、分区表与 boot_app0 沿用上次校验通过的同一配置。镜像包含新增 `peakKmh` 与“峰值估算”界面。
+
+esptool 所示 `arduino-lib-builder` 与 2025 时间来自预编译 SDK 描述字段；源码为本项目当天开发，源码提交及各烧录文件 SHA-256 随包记录。此构建验证不代替实际烧录。
+
+## 尚须现场确认
+- 真机：USB识别、实际烧录、PSRAM、中文刷新、陀螺仪阈值、8秒录音声道/音量、Wi-Fi/TLS、离线断电恢复。
+- ASR：阿里云真实接口与公开链接上的浏览器录音链路已通过；尚需现场验证孩子语音、口音及噪声环境的准确率。
+- 现场：第二部真实手机扫码、麦克风权限与浏览器语音支持。
+- AI回音：此前网关访问层返回HTML 403，实时LLM未验通；知识卡回音明确标记，不宣传为实时AI识别。
+
+17:53开发冻结后，只按合并单做现场验收与阻断修复。所有真机结论由实际连接设备的Qoder环境补记。
+
+---
+
+# 2026-11-15 极小核心闭环执行记录（SPEC.md）
+
+目标：孩子按键录音→选线索→板子给下一任务→原话确认→网页路牌。复用现有固件，不重写。
+
+## P0 软件契约（已通过，模拟非真机）
+- 服务 `npm run dev` 起于 5173，健康检查 HTTP 200。
+- `node tests/device.mjs`：PASS（领取/落盘ACK/确认观察/去重/凭证校验）。
+- `node tests/live-device.mjs`：PASS（WAV格式门→大人补文字→孩子确认→下一问/翅膀/→原声释放）。
+- `npm test`：17 pass / 0 fail。
+- 局域网可达 `http://192.168.1.29:5173` HTTP 200；macOS 防火墙关闭；node 监听 *:5173。
+
+## P1 工具链与编译（已通过，本环境整条 pio run SUCCESS）
+- PlatformIO Core 6.2.0（~/.platformio/penv），pioarduino 54.03.20 / Arduino ESP32 3.2.0。
+- 超时根因：http.py:27 硬编码 (10,None) 无 env 开关。修复 scripts/pio-run.py 运行时覆盖 __default_requests_timeout__=(60,600)，不改项目/site-packages。
+- 下载根因：registry 包实际 302 重定向到 GitHub（ivankravets/pioreg-ci-mirror），GFW 节流时直连仅 ~30–60 KB/s（riscv 工具链 ~569 MB 直连需约 2.6 小时）。修复：platform.json 把 github 包及 riscv/两个 GDB 的 registry 包统一改走 https://gh-proxy.com/ 镜像（实测 ~5 MB/s）；原 platform.json 备份 platform.json.bak。GDB 键不可删（builder 强制 optional=False，删键报 KeyError），故保留键并镜像。
+- 磁盘根因：Data 卷 99% 满（仅 2.2 GB），riscv 解压末尾 Errno 28 No space left on device，安装不完整（缺 .piopm/cc1plus）。修复：删除损坏 riscv 残目录＋清空可再生下载缓存（~/.platformio/.cache/downloads，非用户数据），腾至 5.7 GB 后重装成功。未触碰已装完整包与用户文件。
+- 结果：`pio run` **[SUCCESS] Took 601.83 s**，编译＋链接＋生成镜像全程通过（2026-10-11 当时未记整条 SUCCESS，本轮为本环境首次干净成功）。
+- RAM 14.9%（48908/327680 字节）；Flash 29.3%（1537390/5242880 字节，低于 5 MB 应用分区）。
+- firmware.bin **1,537,792 字节**，SHA-256 `66032579d58448d9bbaf521e52d529058c169c7103500fe10c084b69b8cc28b9`。
+- firmware.elf SHA-256 `f1339555c38c8acd28aff0038482a2457a8284ef318e9cf964e64bce0607291c`；bootloader.bin 20208 字节、partitions.bin 3072 字节同目录生成。
+- esptool v4.8.9：Creating esp32s3 image / Merged 2 ELF sections / Successfully created esp32s3 image。
+- 此为本环境编译与镜像验证，不代替实际烧录；真机结论待 P2/P3 补记。
+
+## P2 硬件门（真机全链路通过：烧录+格式化+启动+配网+领任务ACK+遥测）
+- 板子曾枚举 /dev/cu.usbmodem14401（Espressif USB JTAG/serial，VID 303a/PID 1001，ESP32-S3）；2026-11-16 09:24 复查 USB 设备树仅 Apple 内置件＋蓝牙音频，无 Espressif，板子物理断开。已设监听等串口重现即烧录。
+- 烧录脚本 scripts/board-flash.sh（pio run -t upload，经 pio-run.py wrapper）；配网 scripts/board-provision.sh（WiFi 密码本地静默输入，不进聊天）；核验 scripts/board-check.sh。
+- 配网契约已对固件源码端到端核验：脚本下发 {ssid,password,server,code}+换行 → main.cpp:74-79 逐字符累积到 '\n'（忽略 '\r'，上限1024）→ main.cpp:76 校验 ssid/server 为字符串、code 长32 → main.cpp:77 存 prefs、打印 "Configuration saved; restarting. Credentials not echoed." 后 ESP.restart() → setup main.cpp:87 打印 "READY imu=%d audio=%d storage=%d" → networkTask 用 prefs 凭证联网领任务。脚本等待 "Configuration saved"/"READY" 与固件输出一致。
+- LAN 用 http:// 明文，无需 TLS/SNTP（Network.cpp:12-13 确认）；server=http://192.168.1.29:5173，服务 HTTP 200。
+- 2026-11-16 09:36 板子重新枚举并多次 ≥3s 稳定（Espressif USB JTAG/serial，VID 303a，MAC 28:84:85:42:43:F8）。首次烧录尝试 [FAILED]：pio 安装 tool-mkfatfs@2.0.1/tool-mkspiffs@2.230.0 耗时 ~23s，期间串口消失，esptool v4.8.9 报 "Could not open /dev/cu.usbmodem14401 … [Errno 2] No such file or directory"，[upload] Error 2。firmware.bin 未写入板子（脚本末尾"烧录完成"为误报，以 esptool [FAILED] 为准）。
+- 根因判定：物理 USB 连接间歇掉线——板子可枚举并短暂稳定，但撑不过完整烧录窗口（需 ~20s 持续连接）。非软件/固件问题。mkfatfs/mkspiffs 现已缓存，重试可更快进入 esptool。
+- 有界自动烧录结果：FLASH_GAVE_UP tries=0——120s 窗口内串口从未出现，板子完全断开。停止重试（断开板子无软件手段可烧录）。结论：须用户先修复物理连接（换数据线/直插/确认供电），板子持续稳定后再烧录。
+- 2026-11-16 21:50 板子再次枚举（VID 303a），第二次 pio 烧录仍 [FAILED]：pio 上传前 LDF/依赖/尺寸扫描耗 ~32s，期间串口消失，esptool Errno 2。判定稳定窗口短于 pio 上传前开销。
+- 改进：直连 esptool 绕过 pio 开销。参数从权威 builder 核实（platforms/espressif32/builder/main.py + frameworks/espidf.py）：ESP32-S3 bootloader@0x0、partitions@0x8000、boot_app0@0xe000、app@0x10000；--flash_mode keep --flash_freq keep（保留编译头，qio_opi→dio）、--flash_size detect、--baud 921600、--before default_reset --after hard_reset。esptool 连接后复位进 bootloader 下载模式，USB-Serial-JTAG 该模式下稳定，只需抓住串口出现瞬间开口。
+- 已布常驻「一连上即烧」监听 b03g4x1qj（串口出现立即直连 esptool，成功输出 FLASH_SUCCESS，日志 /tmp/persist-flash.log），不会在用户换线前过期。
+- 阻塞判定：板子物理连接间歇/断开已连续多回合（goal turn 6/7/8），软件侧无可推进的非重复工作，须用户修复 USB 物理连接（外部状态改变）。
+- 【真机验证·烧录成功】2026-11-16 常驻直连监听 b03g4x1qj 捕获串口立即 esptool 写入：Wrote 1537792 bytes (1006508 compressed) at 0x00010000 in 8.4s (effective 1469.2 kbit/s)，**Hash of data verified**，Hard resetting via RTS pin。FLASH_SUCCESS /dev/cu.usbmodem14401。直连方案（绕过 pio 30s 开销）验证成立。
+- 【真机验证·启动】esptool read_mac 确认芯片响应 MAC 28:84:85:42:43:f8。复位后串口实证：墨水屏显示阅读器页 `SCREEN 把屏幕放下，听一会儿 | …BOOT录下你的发现；中键选择线索。`＋e-Paper busy/release 刷新循环→**显示工作**。首启 `READY imu=1 audio=1 storage=0`（IMU/音频就绪，LittleFS 首用未格式化报 Corrupted dir pair mount failed -84）。
+- 【真机验证·格式化】下发串口命令 FORMAT_FIRST_USE（main.cpp:75，仅 storageReady=false 允许；空板无儿童数据，安全首用步骤）→复位后 `READY imu=1 audio=1 storage=1`→**存储就绪**。三大子系统 imu/audio/storage 全 1，显示工作。
+- 非致命警告：task_wdt "task not found"（看门狗订阅 quirk）、启动期 I2C nack/QMI8658 reset 瞬态报错（最终 imu=1）；板子正常运行、显示刷新、READY 正常，不阻断核心闭环。留待 P3 观察是否影响录音/按键。
+- 【真机验证·配网】用户授权后非交互执行 board-provision.sh（凭证经 printf 喂入，密码静默不进日志）：生成 code=19c364f08b5f531133de96d55b2a052b，server=http://192.168.1.29:5173，串口下发 {ssid,password,server,code} → 板子回应 "Configuration saved; restarting. Credentials not echoed." → 重启。
+- 【真机验证·联网+领任务】本机 en0 为有线 192.168.1.29，ChinaNet-pJyW WiFi 桥接同 LAN；服务监听 *:5173，http://192.168.1.29:5173/ HTTP 200（板子视角可达）。设备状态 motion 遥测 seq 持续递增（132→143/4s，source=qmi8658，receivedAt≈serverNow）→**板子已连 WiFi 并实时上报**。GET /task 返回 3651 字节（schema=nature-atom.task.v1，id 字符串，pages=3，localLoop=6，符合 Network.cpp:22 校验）；状态 acknowledged=true→**任务领取+ACK 落盘真机通过**。首查 ACK=false 仅为联网时序，数秒后转 true。
+- 【真机验证·显示真实任务】POST /command{action:read}（seq2）→ 边抓串口边下发捕获 `SCREEN 把屏幕放下，听一会儿 | 和同行大人站在步道上…记录它停、跳、飞或取食的动作…`＝服务器领取的真实任务页（区别离线兜底文案）→**命令通道＋墨水屏渲染真实任务工作**。
+- 【真机验证·重启恢复】esptool 硬复位后 → 串口恢复显示已存任务页（非兜底）、READY imu=1 audio=1 storage=1、服务端 ack=true motion.seq=13（自动重连 WiFi、遥测恢复）→**任务 LittleFS 持久化＋重启恢复真机通过（P3 第4项）**。
+- P2 结论：软硬件衔接端到端真机验证成立。剩余 P3 显示翻页/录音/选线索/转写确认/网页路牌需物理按键，P4 需儿童真实使用，交用户操作。
+- 待用户（关键）：换一根确认可传数据的 USB 线（多数掉线＝充电线/断芯），直插电脑不经 Hub，确认 PWR 常亮；必要时按住 BOOT 再插进下载模式。连接稳定后烧录→跑配网脚本输入同网段 WiFi→板子重启领任务。
+
+## P3 真机验收（部分已真机验证；其余需物理按键）/ P4 真实使用（待用户）
+- 六项：①显示翻3页 ②录音8秒 ③选线索换下一问 ④重启恢复 ⑤转写确认 ⑥网页路牌。
+- ④重启恢复：【已真机通过】复位后任务页恢复显示、READY 全1、ack=true、WiFi 自动重连（见 P2）。
+- ①显示：【部分真机通过】墨水屏渲染服务器真实任务页已验证（read 命令＋SCREEN 捕获）；翻3页需物理 UP/DOWN 按键，待用户。
+- 命令通道：【已真机通过】POST /command→板子 polls /commands 执行 read（seq 递增）。
+- 网页↔板子绑定：【已真机通过】不改源码，用浏览器设 localStorage['nature-atom-device-v1']={code:19c364f0…,expiresAt}（deviceClient.js 原生机制）→重载→「户外走起·同行大人墨水屏设备连接」显示板子 code＋「接口已确认存储」，DeviceInbox 就绪轮询板子录音。网页与板子共用同一 code，补文字/同步/路牌链路打通。
+- ②录音8秒／③选线索换下一问／⑤转写确认／⑥网页路牌：需物理 BOOT/UP/DOWN/OK 按键＋网页大人补文字，待用户操作；服务端契约 P0 已验，真机证据待补。
+- 【用户现场观察·2026-11-16】用户确认 P3 ①翻页 ②录音 ③选线索 按下物理按键后墨水屏「有变化」＝物理按键驱动显示/录音/选线索交互在真机响应。此为按键→屏显变化的现场观察，尚不等于②录音落盘上传→⑤大人补文字→孩子OK确认→⑥网页路牌的端到端契约真机贯通（⑤⑥仍需大人网页补文字＋孩子确认，待补记）。
+- 红线：模拟通过不记真机通过；儿童原话仅家庭保管；无 ASR 不伪造转写（当前 DASHSCOPE_API_KEY/NATURE_ASR_URL 未设→大人网页补文字兜底，来源标成人转写）。
+- P4：儿童真实使用测验＋据观察改1处，待用户。
+
+---
+
+# 2026-11-16 居家共读「何以为鸟」A 闭环（内容驱动，软件验证）
+
+新方向：用户读《何以为鸟》的关键点/视角（FreeNote 录音，鸟标签）→ 自然原子科普导引 → 激励自然观察 → 游戏化（一块墨水屏板子即可）。用户选 A（内容驱动确定性导引，先执行、可粗糙但有审美），FreeNote 真实素材转入后作测验灌入。
+
+## 已实现（复用现有能力，未改固件）
+- 新增 `src/coread.js`：4 段原创鸟科普故事片段（速度·游隼俯冲/鸵鸟奔跑、食物·乌鸫吃蚯蚓、筑巢·织巢鸟/啄木鸟/燕鸥、迁徙·北极燕鸥）。科学事实可溯（PNAS 2010 燕鸥≈70,900km、《何以为鸟》书页鸵鸟≈97km/h、康奈尔鸟类实验室），故事文字原创不逐字复制版权书。`coreadReply()` 确定性知识卡回音，不冒充实时 AI。`material:'demo'` 标记示范片段，预留 FreeNote 真实素材接口。
+- 新增 `src/components/BirdPlate.jsx`：4 只鸟原创线条轮廓（游隼/乌鸫/织巢鸟与巢/燕鸥），未答＝奶油色轮廓「藏在故事里」，答对＝显影上色（签名元素「阅读让鸟显影」）。
+- 新增 `src/components/CoRead.jsx`：双栏图鉴书页（左深墨绿标本 plate＋右书页），复用 Journey 闭环模式（读事实→观察邀请→选线索/说发现→知识卡回音→确认显影＋翻下一段→路牌）。乌鸫段接真实录音 `/birds/blackbird.mp3`（已存在 193KB），其余诚实标注无参考录音。
+- 接入：`App.jsx` 加 nav「共读·何以为鸟」＋路由；`memory.js` MEMORY_TYPES 加「共读手记」；`Badge.jsx` 加 coread 来源说明；`styles.css` 加标本 plate/显影动画/观察邀请卡＋移动端响应（reduced-motion 兼容）。
+
+## 软件验证（已通过）
+- `npm run build`：vite 生产构建 ✓（1785 modules，built 3.29s）。
+- `npm test`：17 pass / 0 fail（无回归）。
+- 浏览器端到端（accessibility 快照实证，dev 5173）：选线索→输入框填充→「让回音石听见」启用→知识卡回音＋鸟轮廓 aria-label 由「藏在故事里的鸟类轮廓」转「显影后的鸟类参考插画」＋plate 显示鸟名/学名→确认→进度 01/04→02/04 翻段（乌鸫段出现真实录音按钮）→Badge「共读手记 1」tab→金句「借重力俯冲的快」＋1 条回音＋「保存路牌图片」启用＋户外 CTA。
+- 控制台 error/warn：0 条。
+
+## 限制与待办（诚实标注）
+- 视觉自检未完成：in-app 浏览器视口隐藏（NATIVE_BROWSER_VIEWPORT_UNAVAILABLE）＋本环境无头 Chromium 未安装（磁盘紧张不宜下载），未能亲自截图做美学 critique。功能与结构已验，视觉待用户打开应用查看或开启 in-app Browser 后补做。
+- 板子共读任务包尚未灌入：本轮先做网页共读 UI（用户要求规划 UI）；板子 reader/clue 机制可承载同样 3 页文本，下一步把共读片段生成 taskPack 喂板子。
+- FreeNote 真实素材：mobile 最新记录停 2026-11-14、desktop 停 11-07、web 空，搜索「鸟」空——今日阅读片段后台转入中，尚未到达授权会话。转入完成后检索鸟标签素材灌入替换/增补示范片段（任务#16）。只取鸟标签，不带无关家庭隐私。
+- 红线：示范片段非真实儿童记录；无 ASR 不伪造转写（VoiceInput 录音转写失败时优雅降级为打字）；事实原创表达不逐字复制版权书。
+
+---
+
+# 2026-11-16 夜 · 软硬件同步共读 MVP（整夜自主执行）
+
+用户指令：FreeNote 逐字稿/总结稿自由取用；明早要一个软硬件可同步、最小闭环跑通的小 MVP；可自主执行无需批准。另指令：字体/文字 UI 太丑需改，可粗糙但要有审美（附 FIELD ATLAS 图鉴参考图）。
+
+## 服务端持久化＋repack（真机验证配对存活）
+- 新增 `server/queueStore.js`：队列磁盘持久化（`server/data/queues.json`，audio WAV base64）。独立模块避免 device.js↔device-live.js 循环引用。只在有意义变更（queue/repack/ack/observations/audio/transcript）落盘；motion/commands 不落盘（遥测频繁）。
+- `server/device.js` 新增 `POST /:code/repack`（validPack 校验：schema/id/pages=3/title≤80/body≤500/region.city）；status 暴露 taskId。
+- **安全迁移实证**：旧进程队列仅在内存。重启前先 GET task/status/audio-wav 导出，重建 queues.json（含板子 code 19c364f0…＋真实录音 256044B），干加载验证 WAV 还原为 Buffer 后 kill 旧进程起新进程。新进程 status 返回 ack=true＋taskId＋待转写录音存活，且 motion bootId 换新、seq 递增、receivedAt≈serverNow → **板子实时重连新进程，配对与录音跨重启存活（真机）**。
+- **repack 端点实证**（一次性队列，活服务）：create 200→ack ok→repack 200 后 taskId 换新、acknowledged 重置 false（板子需重新确认，符合设计）→task 返回 3 页共读内容＋localLoop 6 ids→非法包 400 拒绝。
+
+## FreeNote 真实素材灌入（替换示范片段）
+- `src/coread.js` 4 段改为 `material:'freenote'`，源自家庭共读《何以为鸟》FreeNote 逐字稿科学事实＋阅读者自己的游戏点子，原创儿童化转述不抄书：大蓝鹭 1/30 秒张嘴钳住（3kg 吞 0.5kg≈48kg 人吞 8kg）、鹬群无领头 <3 秒转向、小天鹅 2.5 万根羽毛/圣彼得堡 2700 万鹅毛笔、绿头鸭垂直升空＋孵卵 28 天。每段 sources:['book','freenote']，sound:null 诚实标注。
+- `coreadTaskPack(f)` 生成固件合规 3 页包（story/detail/observe）＋localLoop 6 clues。`tests/coread.test.js` 5 测试：合规包/新 id/真实素材 grounded/回音不虚构/可翻页。
+- `BirdPlate.jsx` 增 heron/flock/swan/mallard 标本轮廓。`content.js` SOURCES 增 freenote 来源（原话仅家庭保管不公开）。
+
+## 网页同步面板＋outbox 门修复（真浏览器验证）
+- `CoRead.jsx` 新增 E-INK 同步面板：自动/手动同步、远程 read 翻回第一页、板子实时状态 pill、eink 预览。`deviceClient.js` 增 repackDevice/deviceStatus。
+- **发现并修复真 bug（outbox 死锁）**：autoSync 原先无条件 repack。板子有待确认录音时固件 outbox 门不加载新任务，且 repack 改掉 pack.id 会使那条录音确认时 taskId 对不上被拒 → 双流程死锁。修复：sync 先拉实时 status，若有未确认录音则跳过 repack 并诚实提示；新增 blocked 状态 pill＋指引；autoSync 依赖 board.pending，录音清空后自动重试。实证：修复后进共读页＋autoSync 开启，server 包保持 outdoor c379cd81/ack=true 不被覆盖；面板显示「板子有待确认录音」＋「先不覆盖…录音清空后会自动同步共读页」。
+- 曾误触发一次 autoSync repack（预览浏览器 localStorage 存有配对），已用 taskPack('上海','park') 强制 id=c379cd81 repack 恢复＋ack=true，录音确认链路复原。
+
+## 字体/文字 UI 提升至图鉴审美（真浏览器截图自检）
+- 删 `@import Noto Serif SC`（离线加载失败回退宋体＝丑根源）；:root 增 --display 系统无衬线/--mono 等宽；h1/h2 无衬线 600＋修正中文字距；brand/数据大字等宽。
+- 截图对照 FIELD ATLAS 参考图：旅程页冰蓝点阵地图＋奶油陆块＋陶土橙航线＋等宽 70,900 km；共读页深绿无衬线标题＋等宽 01/04＋FreeNote 真实阅读标签＋SPECIMEN 墨绿标本卡（1/30 秒等宽）＋E-INK 点阵同步面板。审美达标。
+- 真浏览器共读闭环：选线索→grounded 知识卡回音→确认→标本显影（Ardea herodias）→翻 02 群体＋轮廓重置＋同步预览更新。控制台无 error。
+
+## 验证汇总
+- `npm test` 22 pass / 0 fail；`npm run build` ✓（1785 modules）。
+- 真机：配对/录音跨重启存活、板子实时重连、repack 端点、outbox guard 不覆盖。
+- 真浏览器：共读闭环＋同步面板 blocked 诚实门＋字体审美截图。
+
+## 仍需家庭完成的一步（诚实标注，不绕过）
+- 板子那条真实录音 542ce342… 仍 needs_transcript。闭环最后一环＝**大人网页补文字→孩子在板子按中键确认**（P3⑤⑥）。确认后 outbox 清空→共读 autoSync 自动把共读页装上板子（软硬件同步闭环贯通）。
+- 不毁录音、不伪造转写、不绕过孩子确认（家庭主权红线）。无 ASR（DASHSCOPE_API_KEY/NATURE_ASR_URL 未设）→大人补文字兜底，来源标成人转写。
+
+## ⑤→⑥ 网页腿真浏览器实证（模拟设备，非真板；2026-11-16 夜补）
+缺口：⑤ 大人网页补文字 UI 与 ⑥ useDeviceSync→户外路牌→Badge 此前仅 API 级测试（tests/live-device.mjs），无真浏览器实证。本轮用 in-app 真浏览器＋真服务，对**一次性模拟设备队列**（code bc07a144…，明确标注模拟，不碰真板子队列）贯通：
+- 模拟录音上传 202 needs_transcript → 户外页「同行大人·墨水屏设备连接」展开 → DeviceInbox 渲染录音播放器＋转写 textarea＋提交按钮（初始 disabled）。
+- 大人填文字→提交按钮启用→点击 → 状态转「等待孩子在板子确认」＋提示「文字已交给板子，请孩子读完后按中键确认」（⑤ 网页 UI 实证）。
+- 模拟孩子确认 POST observations{confirmed:true} 200 → records=1、audio=confirmed、wav 释放。
+- useDeviceSync 3s 轮询自动拉取 → 户外页「真实世界的回音 1 条」＋回音＋下一问＋「显影这次的路牌」（⑥ 同步实证）。
+- 点进 Badge → 「户外相遇 1」tab＋路牌金句收录该原话＋「1 条回音，被这块路牌收录」＋保存路牌图片启用（⑥ 路牌实证）。
+- 实证后恢复预览浏览器配对到真板子 code、清除模拟 outdoor 记录，避免早晨混淆。
+- 顺带修过时文案：Outdoor.jsx 设备凭证说明「服务重启会清除」→「已落盘，服务重启不丢失」（与 queueStore 持久化一致）。
+- 回归：npm test 22 pass / 0 fail；build ✓。
+- 结论：⑤→⑥ 的**网页＋服务端**腿已真浏览器贯通；真板上仅剩「孩子物理按中键确认」这一家庭动作未实证（红线不可代劳）。模拟通过≠真机通过，真板 ⑤⑥ 仍待家庭操作补记。
