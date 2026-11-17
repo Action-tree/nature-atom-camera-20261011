@@ -1,0 +1,1 @@
+export const ART_IDS=['year-ruler','record-bars','two-summers','stopover-clock','upwelling','plunge-dive','plumage-cap','flock-vs-v','wing-tail','s-route','kujataa','lighthouse-fog','field-note','sargasso-mat','cape-verde-split','st-helena','ascension-turtle','krill-web','crusoe-island','trade-wind-sail','ballast-ship'];

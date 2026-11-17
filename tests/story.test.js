@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {validTheme,GUESS_KINDS,FLAG_KINDS} from '../src/themes/schema.js';
+import {ART_IDS} from '../src/themes/artIds.js';
+const base={id:'t',title:'T',entry:'a',sourceIds:['s'],route:{polyline:[[0,0],[1,1]],note:'示意'},nodes:[{id:'a',kicker:'K',title:'A',art:'year-ruler',guide:'导引',fact:'事实',detail:'细节',loop:'情境',anchor:'锚',safety:'安全',sources:['s'],guess:{kind:'number',prompt:'猜',unit:'公里',reveal:{value:1,note:'n'}},links:[],journal:{prompt:'写',stamp:'印'}}]};
+test('guess and flag registries are fixed',()=>{assert.deepEqual(GUESS_KINDS,['number','choice','path']);assert.deepEqual(FLAG_KINDS,['route','extension','ship','bio']);});
+test('art id table has 21 entries',()=>{assert.equal(ART_IDS.length,21);assert.equal(new Set(ART_IDS).size,21);});
+test('valid minimal theme passes',()=>{assert.equal(validTheme(base,ART_IDS),true);});
+test('rejects unknown link target and source',()=>{assert.equal(validTheme({...base,nodes:[{...base.nodes[0],links:[{to:'zz',why:'w'}]}]},ART_IDS),false);assert.equal(validTheme({...base,nodes:[{...base.nodes[0],sources:['nope']}]},ART_IDS),false);});
+test('rejects unknown art id',()=>{assert.equal(validTheme({...base,nodes:[{...base.nodes[0],art:'nope'}]},ART_IDS),false);});
+test('flag needs coord in range; extension needs note',()=>{const n={...base.nodes[0],coord:[200,0],flag:{kind:'route'}};assert.equal(validTheme({...base,nodes:[n]},ART_IDS),false);const e={...base.nodes[0],coord:[0,0],flag:{kind:'extension'}};assert.equal(validTheme({...base,nodes:[e]},ART_IDS),false);const ok={...e,flag:{kind:'extension',note:'延伸'}};assert.equal(validTheme({...base,nodes:[ok]},ART_IDS),true);});
+test('number guess needs unit and reveal.value; choice needs options',()=>{assert.equal(validTheme({...base,nodes:[{...base.nodes[0],guess:{kind:'number',prompt:'猜'}}]},ART_IDS),false);assert.equal(validTheme({...base,nodes:[{...base.nodes[0],guess:{kind:'choice',prompt:'选',options:['一'],reveal:'r'}}]},ART_IDS),false);});
+test('null guess allowed only with journal',()=>{const n={...base.nodes[0],guess:null};assert.equal(validTheme({...base,nodes:[n]},ART_IDS),true);assert.equal(validTheme({...base,nodes:[{...n,journal:undefined}]},ART_IDS),false);});
+test('fact<=60 and guide<=40 enforced',()=>{assert.equal(validTheme({...base,nodes:[{...base.nodes[0],fact:'字'.repeat(61)}]},ART_IDS),false);assert.equal(validTheme({...base,nodes:[{...base.nodes[0],guide:'字'.repeat(41)}]},ART_IDS),false);});
