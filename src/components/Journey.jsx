@@ -1,6 +1,6 @@
 import React,{useState,useEffect} from 'react';
 import {ArrowRight,Feather,BookOpen,Check,ChevronDown,Send,RotateCcw,Monitor,Download} from 'lucide-react';
-import {THEME,nodeById,nodeView,nodeStory,confirmEntry,openNode,storyPack} from '../storyEngine.js';
+import {THEME,nodeById,nodeView,nodeStory,confirmEntry,openNode,storyPack,entryText} from '../storyEngine.js';
 import {downloadFile} from '../logic.js';
 import {offlineReader} from '../reader.js';
 import {pairedDevice,pairDevice,repackDevice,deviceStatus} from '../deviceClient.js';
@@ -15,8 +15,8 @@ export default function Journey({state,setState,onBadge,onSources}){
  useEffect(()=>{setGuess(null);setQuote('');setReply(null);setError('');setDetail(false);setBoardMsg('');},[node.id]);
  function select(id){if(!busy)setState(s=>openNode(s,id));}
  async function listen(){
-  const text=(quote.trim()||String(guess??'')).slice(0,300);
-  if(text.length<2){setError('选一个猜想，或写两个字以上。');return;}
+  const text=entryText(quote,guess);
+  if(!text){setError('选一个猜想，或写两个字以上。');return;}
   setBusy(true);setError('');
   try{
    const r=await fetch('/api/story',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({themeId:THEME.id,nodeId:node.id,guess,quote:text}),signal:AbortSignal.timeout(22000)});

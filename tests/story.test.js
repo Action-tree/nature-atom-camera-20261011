@@ -3,7 +3,7 @@ import {validTheme,GUESS_KINDS,FLAG_KINDS} from '../src/themes/schema.js';
 import {ART_IDS} from '../src/themes/artIds.js';
 import {ARCTIC_TERN} from '../src/themes/arctic-tern.js';
 import {SOURCES} from '../src/content.js';
-import {THEME,STORAGE_KEY,LEGACY_KEY,initialState,nodeById,validState,migrateLegacy,pickVariant,nodeView,nodeStory,confirmEntry,openNode,journalBadge,storyPack} from '../src/storyEngine.js';
+import {THEME,STORAGE_KEY,LEGACY_KEY,initialState,nodeById,validState,migrateLegacy,pickVariant,nodeView,nodeStory,confirmEntry,openNode,journalBadge,storyPack,entryText} from '../src/storyEngine.js';
 import {CLUES} from '../src/outdoor.js';
 const base={id:'t',title:'T',entry:'a',sourceIds:['s'],route:{polyline:[[0,0],[1,1]],note:'示意'},nodes:[{id:'a',kicker:'K',title:'A',art:'year-ruler',guide:'导引',fact:'事实',detail:'细节',loop:'情境',anchor:'锚',safety:'安全',sources:['s'],guess:{kind:'number',prompt:'猜',unit:'公里',reveal:{value:1,note:'n'}},links:[],journal:{prompt:'写',stamp:'印'}}]};
 test('guess and flag registries are fixed',()=>{assert.deepEqual(GUESS_KINDS,['number','choice','path']);assert.deepEqual(FLAG_KINDS,['route','extension','ship','bio']);});
@@ -32,3 +32,4 @@ test('validState rejects broken chain and unconfirmed entries',()=>{const s=init
 test('storyPack satisfies firmware contract',()=>{const p=storyPack(nodeById('n5'),{city:'上海'});assert.equal(p.schema,'nature-atom.task.v1');assert.equal(p.pages.length,3);for(const pg of p.pages){assert.ok(pg.title.length<=80);assert.ok(pg.body.length<=500);assert.ok(pg.id);}assert.equal(typeof p.region.city,'string');assert.equal(p.localLoop.length,CLUES.length);assert.deepEqual(p.localLoop.map(c=>c.id),CLUES.map(c=>c[0]));for(const c of p.localLoop){assert.ok(c.title);assert.ok(c.body);}assert.ok(p.safety);assert.ok(p.sourceIds.includes('cornell'));});
 test('storyPack guess page reflects node guess kind',()=>{assert.match(storyPack(nodeById('n3')).pages[1].body,/天/);assert.match(storyPack(nodeById('n5')).pages[1].body,/先多看一眼/);assert.match(storyPack(nodeById('n12')).pages[1].title,/没有猜想|听故事/);assert.match(storyPack(nodeById('n9')).pages[1].body,/回家的路/);});
 test('storyPack journal page previews next flag',()=>{assert.match(storyPack(nodeById('n0')).pages[2].body,/谁飞得更远/);assert.match(storyPack(nodeById('n12')).pages[2].body,/把问题带出门/);});
+test('entryText accepts single-digit guess without quote, rejects empty',()=>{assert.equal(entryText('',5),'5');assert.equal(entryText('',0),'0');assert.equal(entryText('  ',null),null);assert.equal(entryText('',null),null);assert.equal(entryText(' 风 ',''),'风');assert.equal(entryText('x'.repeat(400),null),'x'.repeat(300));assert.equal(entryText('','S 形弯线'),'S 形弯线');});

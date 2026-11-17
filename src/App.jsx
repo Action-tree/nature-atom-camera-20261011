@@ -2,7 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {Compass,Flag,Headphones,Footprints,ArrowUpRight,X,Link,Check,BookOpen,Menu} from 'lucide-react';
 import QRCode from 'qrcode';
 import useDeviceSync from './useDeviceSync.js';
-import {loadState,STORAGE_KEY,initialState} from './storyEngine.js';
+import {loadState,STORAGE_KEY,LEGACY_KEY,initialState} from './storyEngine.js';
 import {SOURCES} from './content.js';
 import {Bird} from './components/Illustrations.jsx';
 import Journey from './components/Journey.jsx';
@@ -26,7 +26,7 @@ export default function App(){const [state,setState]=useState(loadState);const [
  {(sources||share||reset)&&<div className="modal-backdrop" onClick={()=>{setSources(null);setShare(false);setReset(false);}}><section className="modal" role="dialog" aria-modal="true" aria-label={sources?'资料与创作说明':share?'带走这段旅程':'重新开始旅程'} onClick={e=>e.stopPropagation()}><button className="close-modal" aria-label="关闭弹窗" onClick={()=>{setSources(null);setShare(false);setReset(false);}} autoFocus><X size={22}/></button>
  {sources&&<><span className="eyebrow">事实有来源，想象有边界</span><h2>旅程背后的知识卡</h2><p>角色口吻、关卡与问题是原创游戏。路线是研究启发的教学示意，不是所有燕鸥的固定航线。</p><div className="source-list">{SOURCES.filter(s=>sources.includes(s.id)).map(s=><article key={s.id}><h3>{s.url?<a href={s.url} target="_blank" rel="noreferrer">{s.label}<ArrowUpRight size={14}/></a>:s.label}</h3><p>{s.note}</p></article>)}</div><p className="fine-print">自由聆听环境音由用户提供；竞猜使用有来源标注的欧乌鸫与家麻雀参考录音。手机手记保存在当前设备；连接板子时，确认的记录与待处理录音会暂存本次设备会话。公开分享入口不包含原话或录音。</p></>}
  {share&&<div className="share-content"><span className="eyebrow">给一个也想出发的人</span><h2>带走一段迁徙，<br/>带回一个问题。</h2>{qr?<img className="qr" src={qr} alt="扫码打开新的自然原子迁徙旅程"/>:<p>正在生成二维码…</p>}<p>扫码开始自己的旅程。<br/>不会分享你的私人手记。</p><input aria-label="公开体验链接" readOnly value={location.origin}/><button className="primary full" onClick={copy}>{copied?<Check size={16}/>:<Link size={16}/>} {copied?'入口链接已复制':'复制体验入口'}</button></div>}
- {reset&&<><h2>开启一段新的旅程？</h2><p>这会清除本设备里的故事链手账和户外记录。建议先在“我的手账”保存手记。</p><div className="badge-actions"><button className="secondary" onClick={()=>setReset(false)}>保留这段旅程</button><button className="primary" onClick={()=>{setState(initialState());setReset(false);navigate('journey');}}>确认重新开始</button></div></>}
+ {reset&&<><h2>开启一段新的旅程？</h2><p>这会清除本设备里的故事链手账、户外记录和旧版遗留记录。建议先在“我的手账”保存手记。</p><div className="badge-actions"><button className="secondary" onClick={()=>setReset(false)}>保留这段旅程</button><button className="primary" onClick={()=>{try{localStorage.removeItem(LEGACY_KEY);}catch{}setState(initialState());setReset(false);navigate('journey');}}>确认重新开始</button></div></>}
  </section></div>}
  </>;
 }

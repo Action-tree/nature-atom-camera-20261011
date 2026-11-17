@@ -34,6 +34,7 @@ export function nodeStory(theme,node,guess,quote){
  const story=(reveal?reveal+' ':'')+node.fact;
  return {mode:'knowledge_card',story:story.slice(0,220),journalLine:node.journal.prompt.slice(0,40),followup:nodeView(node,quote).loop.slice(0,100),nextOptions:node.links.slice(0,3).map(l=>({to:l.to,label:nodeById(l.to).title,why:l.why})),sourceIds:[...new Set([...node.sources,node.guess?.revealSource].filter(Boolean))]};
 }
+export function entryText(quote,guess){const t=(String(quote||'').trim()||String(guess??'')).slice(0,300);return t.length?t:null;}
 export function confirmEntry(state,nodeId,guess,quote,reply){
  const clean=String(quote||'').trim().slice(0,300);const node=nodeById(nodeId);
  if(!node||!clean||state.journal.some(e=>e.nodeId===nodeId))return state;
