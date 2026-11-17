@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {storyPack,nodeById} from '../src/storyEngine.js';
+const base=process.env.TEST_BASE||'http://127.0.0.1:5173';
+const post=(p,b)=>fetch(base+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>({status:r.status,body:await r.json().catch(()=>null)}));
+const pack=storyPack(nodeById('n5'),{city:'上海'});
+let r=await post('/api/device/queue',{pack});assert.equal(r.status,200);
+const code=r.body.code;assert.equal(typeof code,'string');assert.ok(code.length>=16);
+r=await post(`/api/device/${code}/ack`,{taskId:pack.id,stored:true});assert.equal(r.status,200);
+r=await post(`/api/device/${code}/observations`,{taskId:pack.id,eventId:'sim-evt-1',quote:'先多看一眼，水面有闪动。',clue:'food',confirmed:true});assert.equal(r.status,200);
+r=await post(`/api/device/${code}/observations`,{taskId:pack.id,eventId:'sim-evt-1',quote:'先多看一眼，水面有闪动。',clue:'food',confirmed:true});assert.equal(r.body.duplicate,true);
+const next=storyPack(nodeById('n17'),{city:'上海'});
+r=await post(`/api/device/${code}/repack`,{pack:next});assert.equal(r.status,200);assert.equal(r.body.taskId,next.id);
+r=await post(`/api/device/${code}/ack`,{taskId:next.id,stored:true});assert.equal(r.status,200);
+const status=await fetch(`${base}/api/device/${code}/status`).then(x=>x.json());
+assert.equal(status.taskId,next.id);assert.equal(status.records.length,1);assert.equal(status.acknowledged,true);
+const task=await fetch(`${base}/api/device/${code}/task`).then(x=>x.json());assert.equal(task.localLoop.length,6);
+console.log('PASS (simulated device): storyPack queue→ack→observation→dedup→repack→ack→status→task. 真机未验证。');

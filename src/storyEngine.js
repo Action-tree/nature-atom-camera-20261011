@@ -48,3 +48,21 @@ export function journalBadge(state){
  const motif=ART_MOTIF[node?.art]||'leaf';
  return {type:'journey',motif,records,wire:false,birdCount:1,quote:chosen?.quote||'下一句回音，等你来写。',name:state.badgeNames?.journey||state.name||(node?.journal.stamp?node.journal.stamp+' · 远行手账':'我的自然回音'),next:state.nextQuestion||last?.nextQuestion||'再回来看看，有什么不同。',complete:records.length>0,sourceLabel:'迁徙手记',date:(last?.at||state.createdAt||new Date().toISOString()).slice(0,10),goldenId:chosen?.id,motifReason:last?.quote||'从第一个猜想开始，手账会慢慢长出来。'};
 }
+function guessBody(g){
+ if(g.kind==='number')return `单位：${g.unit}。按中键，录下你猜的数字。`;
+ if(g.kind==='choice')return g.options.map((o,i)=>`${i+1}. ${o}`).join('\n')+'\n按中键，录下你的选择。';
+ return '在网页地图上选一条回家的路。板子上按中键，录下你的理由。';
+}
+export function storyPack(node,region={city:'尚未选择'}){
+ const view=nodeView(node,'');const next=node.links[0]?nodeById(node.links[0].to):null;
+ return {schema:'nature-atom.task.v1',id:crypto.randomUUID(),createdAt:new Date().toISOString(),
+  region:{city:String(region?.city||'').slice(0,30)||'尚未选择',habitat:'故事链',method:'family_selected'},
+  question:node.journal.prompt,
+  pages:[
+   {id:'flag',title:`${view.kicker} · ${view.title}`.slice(0,80),body:`${view.guide}\n${view.fact}`.slice(0,500)},
+   {id:'guess',title:(node.guess?.prompt||'这一站没有猜想，直接听故事').slice(0,80),body:(node.guess?guessBody(node.guess):'按中键，录下你想带出门的问题。').slice(0,500)},
+   {id:'journal',title:node.journal.stamp.slice(0,80),body:`${node.journal.prompt}\n下一旗标：${next?next.title:'把问题带出门'}`.slice(0,500)}
+  ],
+  localLoop:CLUES.map(([id,label])=>({id,label,...nextFieldTask('',id)})),
+  safety:node.safety,sourceIds:node.sources,hardwareStatus:'firmware-provided-awaiting-device-validation'};
+}
