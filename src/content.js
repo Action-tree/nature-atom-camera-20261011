@@ -11,7 +11,21 @@ export const SOURCES = [
  {id:'bolt',label:'世界田联 · 博尔特 9.58 秒',url:'https://worldathletics.org/news/news/bolt-again-958-world-record-in-berlin-updat',note:'2009 年柏林男子 100 米 9.58 秒；平均速度，不是瞬时峰值。'},
  {id:'shanghai',label:'Shanghai Birding · 上海城市观鸟',url:'https://www.shanghaibirding.com/sites/urban-shanghai/',note:'区域鸟类参考；具体公园、季节与当天是否出现仍需实地观察。'},
  {id:'book',label:'《何以为鸟：西布利的鸟类世界》· 家庭阅读',url:null,note:'David Allen Sibley 著，中国国家地理出版。科学事实来自家庭共读口述；故事文字为原创儿童化转述，不逐字复制书页。竞速页给出走鹃约 32、郊狼约 64、鸵鸟最高约 97 km/h。'},
- {id:'freenote',label:'FreeNote · 阅读口述逐字稿与总结',url:null,note:'2026-11-16 家庭阅读《何以为鸟》的语音口述记录（逐字稿＋总结稿）。共读片段的事实与观察游戏点子取自这份真实记录；原话仅家庭保管，不公开分享。'}
+ {id:'freenote',label:'FreeNote · 阅读口述逐字稿与总结',url:null,note:'2026-11-16 家庭阅读《何以为鸟》的语音口述记录（逐字稿＋总结稿）。共读片段的事实与观察游戏点子取自这份真实记录；原话仅家庭保管，不公开分享。'},
+ {id:'usgs',label:'USGS · 斑尾塍鹬 B6 不间断飞行纪录',url:'https://www.usgs.gov/centers/alaska-science-center/news/juvenile-bar-tailed-godwit-b6-sets-world-record',note:'2022 年 10 月，五个月大的 B6 从阿拉斯加到塔斯马尼亚，11 天不间断约 13,560 公里。与燕鸥年度往返是两种纪录。'},
+ {id:'bow-behavior',label:'Birds of the World · 北极燕鸥行为',url:'https://birdsoftheworld.org/bow/species/arcter/cur/behavior',note:'繁殖期海岸松散成群（clubs）；V-flying 伴随求偶叫声，是展示飞行。'},
+ {id:'bow-plumage',label:'Birds of the World · 羽色与换羽',url:'https://birdsoftheworld.org/bow/species/arcter/cur/appearance',note:'非繁殖羽与换羽范围仍存在不确定性；本游戏只说可见羽色变化。'},
+ {id:'nzbirds',label:'NZ Birds Online · 北极燕鸥',url:'https://www.nzbirdsonline.org.nz/species/arctic-tern',note:'繁殖羽黑帽延伸到红嘴基；非繁殖成鸟额头变白。'},
+ {id:'npolar',label:'挪威极地研究所 · 北极燕鸥',url:'https://npolar.no/en/species/arctic-tern/',note:'红嘴红脚、浅灰背白腹、黑帽、深叉尾。'},
+ {id:'awa',label:'Alaska Wildlife Alliance · 北极燕鸥',url:'https://www.akwildlife.org/speciesspotlights/arctictern',note:'深色额、尖嘴、长尖翼、红脚。'},
+ {id:'usfws',label:'USFWS Circular 16 · 鸟类迁徙',url:'https://www.gutenberg.org/files/65173/65173-h/65173-h.htm',note:'许多群飞鸟类保持松散队形；人字编队并非所有鸟共有。'},
+ {id:'noaa-sargasso',label:'NOAA · 什么是马尾藻海',url:'https://oceanservice.noaa.gov/facts/sargassosea.html',note:'马尾藻是褐藻，形成开放大洋表面漂浮生态系统；马尾藻海由洋流围成、无海岸边界，是鳗鲡产卵场。'},
+ {id:'ascension',label:'阿森松岛政府 · 绿海龟',url:'https://www.ascension.gov.ac/spotlight-on-ascensions-green-turtles',note:'南大西洋最大绿海龟产卵地之一；海龟从巴西洄游来产卵。'},
+ {id:'aad-krill',label:'澳大利亚南极局 · 南极食物网',url:'https://www.antarctica.gov.au/about-antarctica/animals/food-web/',note:'南极磷虾是企鹅、海豹、鲸等的食物基础。'},
+ {id:'napoleon',label:'Napoleon.org · 圣赫勒拿岛',url:'https://www.napoleon.org/en/magazine/places/island-of-st-helena/',note:'南大西洋偏远火山岛，1815 年被选作拿破仑流放地。'},
+ {id:'britannica-crusoe',label:'Britannica · 胡安·费尔南德斯群岛',url:'https://www.britannica.com/place/Juan-Fernandez-Islands',note:'智利太平洋群岛；Selkirk 被放逐的经历与鲁滨逊故事相关。不在本局大西洋航迹。'},
+ {id:'noaa-trade',label:'NOAA · 什么是贸易风',url:'https://oceanservice.noaa.gov/facts/tradewinds.html',note:'赤道附近稳定东风；早期通往美洲的贸易依赖它。'},
+ {id:'imo-ballast',label:'IMO · 压舱水管理',url:'https://www.imo.org/en/mediacentre/hottopics/pages/bwm-default.aspx',note:'未经处理的压舱水在目的地排放可能引入入侵海洋物种。'}
 ];
 
 export const STOPS = [
