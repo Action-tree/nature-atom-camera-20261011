@@ -269,3 +269,13 @@ esptool 所示 `arduino-lib-builder` 与 2025 时间来自预编译 SDK 描述�
 - **宽度契约实证**：node 模拟 wrap（CJK16/全角标点16/ASCII8/·0＋ls）对 18 旗标全部区域（map title/note、guide/fact/journal/prompt/options/unit/reveal/journal3/next）行数≤容量 → **ALL REGIONS FIT**，无新增截断。
 - 编译修复：Arduino String.replace 返回 void→改临时 String 两步。pio run -t upload SUCCESS（0x10000 Hash verified）；EXPORT_TASK 3653 字节响应；红线 ack:true、records:0、3×needs_transcript 完好；npm test 50/50。
 - 诚实边界：地图/旗标页新排版尚未真机目视（gated B4 repack）；以宽度模拟＋编译覆盖。阅读页已真机目视确认。
+
+## loop-2 软件腿（智能部分·确定性兴趣排序）— 2026-11-18
+- 范围：实现已批准 agent-spec/spec 的 loop-2 软件腿——confirmed 反馈驱动下一旗标确定性排序。真机录音反馈仍 gated B4（家庭确认）。分支保持 story-chain，不 merge。
+- 引擎（1a3dbab）：interestRank(node,{opened,clue,quote}) 只排序 node.links（clue→art 亲和+3、原话关键词×目标文本重叠+2/词、opened 新颖-1，稳定排序）；空 signals 保原序（向后兼容）；feedbackSignals 取 confirmed record 的 clue/quote；nodeStory 增可选 signals。
+- 接线（05ae3c4）：/api/story 采信门通过后 signals＝feedbackSignals＋opened(q.pack.flags[].opened)；fallback 与 AI 路径均按 interestRank 排序（LLM 只排序不发明，无 key 回退同样排序）。queueStore 增 NATURE_ATOM_QUEUE_FILE env 覆盖（默认不变）供隔离测试。
+- 复审闭环（8ce32ea）：quality-reviewer NEEDS_FIX→Important#1 landing 误用 motif 名 'island'（永不匹配 t.art）→改真实 island art ids；Important#2 opened 新颖项生产死代码→从 pack.flags 接线；Minor 复用目标节点/重命名遮蔽变量。修后复审 APPROVED。
+- 实证（fresh）：npm test **60/60**；tests/browser.mjs 全链路 **PASS**（18 旗标/猜想/揭示/确认门/手账/PNG/持久化/离线/导入去重/QR/四移动屏）；tests/loop2-feedback.mjs 隔离模拟队列真 HTTP **PASS**——上传→needs_transcript→feedback 400、大人补文字→review→400、孩子中键确认→confirmed、clue 亲和 n10→n19、opened 新颖 n11→n16、links-only 不发明。
+- 红线核查：模拟队列用独立临时 queue 文件（NATURE_ATOM_QUEUE_FILE），**真板 queues.json 未触碰**；测试用模拟原话非真实儿童录音；不绕过孩子确认（review≠confirmed 仍 400）；无付费模型升级。
+- FreeNote 校准：鸟标签检索当前为空；近期片段为家庭健康/日常（含儿童就医），属无关隐私，**未抽取入项目**。兴趣规则以节点知识卡为接地来源（批准来源）；guess 统计排序记为后续细化（agent-spec 已录简化）。
+- 诚实边界：loop-2 排序为软件模拟实证，真机「录音→确认→反馈→下一旗标」端到端仍待 B4 家庭动作；模拟通过≠真机通过。

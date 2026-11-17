@@ -1,7 +1,7 @@
 # 自然原子 · 故事链智能体雏形规范 v0.1
 
 ## 定位
-懂你在听、持续带亲子共读＋户外自然科普探索的智能体应用。当前实现 loop-1：地图旗标→极简猜想→接地创作下一故事点＋手账页→板子翻页→手账/PNG。loop-2（录音反馈驱动迭代）预留接口，未启用。
+懂你在听、持续带亲子共读＋户外自然科普探索的智能体应用。当前实现 loop-1：地图旗标→极简猜想→接地创作下一故事点＋手账页→板子翻页→手账/PNG。loop-2 软件腿已启用（confirmed 反馈→确定性兴趣排序下一旗标）；真机录音反馈仍 gated 于 B4 家庭确认（大人补文字→孩子中键确认）。
 
 ## 输入契约
 POST /api/story
@@ -33,5 +33,11 @@ storyPack 三页（旗标信息/猜想/手账＋下一旗标预告）＋localLoo
 3. 手账是否保留了原话＋journalLine＋mode？
 三条全过才算"智能体生效"；否则记"保存成功"。
 
-## loop-2 预留
-confirmed transcript（大人补文字→孩子中键确认）→ feedback{code,eventId} → /api/story 据真实反馈优化下一旗标推送。FreeNote 全时收录与板子互补：只取「鸟」标签阅读素材，不带无关家庭隐私。
+## loop-2 软件腿（已实现）
+confirmed transcript（大人补文字→孩子中键确认）→ feedback{code,eventId} → /api/story 据真实反馈优化下一旗标推送。
+- 采信门：服务端从 queues 核对该 eventId 的 audio.status==='confirmed'（仅 device.js observations 在孩子 confirmed:true 时置位）；客户端自报不采信；未确认/review→400。
+- 确定性兴趣排序 interestRank(node,{opened,clue,quote})：只排序 node.links，绝不发明目标。计分＝clue→art 亲和(+3)＋原话关键词与目标节点文本重叠(+2/词)＋opened 新颖(-1)；稳定排序（同分按原 links 序）。空 signals 保持原序（向后兼容）。clue/quote 取自 confirmed record；opened 取自 q.pack.flags[].opened（Journey repack 已同步）。
+- LLM 只排序不发明：AI 路径 nextOptions 先按 linkIds 过滤，再按 interestRank 顺序重排，不足从 ranked 补齐；无 key 时回退 nodeStory 同样排序（预算优先免费）。
+- 简化记录：spec 提及的「guess 统计」暂未纳入排序（当前＝opened path＋clue/quote 关键词亲和，variants 关键词由原话×目标文本重叠近似）；guess 统计为后续细化项。
+- FreeNote 互补：只取「鸟」标签阅读素材进节点素材池，原话仅家庭保管。当前 FreeNote 鸟标签检索为空，兴趣规则暂以节点知识卡为接地来源；不抽取无关家庭隐私（如健康/日常）入项目。
+- 验证：tests/story.test.js（interestRank/feedbackSignals/nodeStory signals）＋tests/loop2-feedback.mjs（隔离模拟队列真 HTTP：上传→400、大人补文字→review→400、孩子确认→confirmed、clue 亲和 n10→n19、opened 新颖 n11→n16、links-only）。真机端到端仍 gated B4。
