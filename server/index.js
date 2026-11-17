@@ -26,7 +26,7 @@ app.post('/api/story',async(req,res)=>{
  if(feedback){
   const q=queues.get(String(feedback.code));const a=q?.audio?.get(String(feedback.eventId));
   if(!a||a.status!=='confirmed')return res.status(400).json({error:'板子上的录音还没有被孩子确认。先在大人帮助下补文字、孩子按中键确认，再迭代下一旗标。'});
-  signals={...feedbackSignals(q.records,String(feedback.eventId)),opened:(q.pack.flags||[]).filter(f=>f.opened).map(f=>f.id)};
+  signals={...feedbackSignals(q.records,String(feedback.eventId)),opened:(Array.isArray(q.pack.flags)?q.pack.flags:[]).filter(f=>f&&f.opened).map(f=>f.id)};
  }
  const fallback=()=>res.json(nodeStory(THEME,node,guess,quote,signals));
  if(!process.env.AI_GATEWAY_API_KEY||!process.env.AI_GATEWAY_BASE_URL)return fallback();

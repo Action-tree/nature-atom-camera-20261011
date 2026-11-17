@@ -139,7 +139,7 @@ system prompt 继承回音石全部红线：只用本节点＋父节点接地卡
 
 loop-1 板子录音只作手账素材：needs_transcript → 大人网页补文字（DeviceInbox）→ 孩子中键确认 → observations 回流 → 手账条目。**不驱动故事链**（无 ASR 不伪造转写）。
 
-loop-2 预留：`/api/story` 接受 `feedback:{code,eventId}`，服务端从 queues 核对该 audio `status==='confirmed'` 才采信（客户端自报的 confirmed 标志不采信），否则 400；下一旗标选择＝确定性兴趣规则（opened path＋guess 统计＋variants 关键词）排序 links，LLM 只排序不发明。FreeNote 互补＝只取"鸟"标签素材进节点素材池（coread 模式），原话仅家庭保管。
+loop-2 软件腿（已实现 2026-11-18，真机反馈 gated B4；实现细节见 docs/agent-spec.md）：`/api/story` 接受 `feedback:{code,eventId}`，服务端从 queues 核对该 audio `status==='confirmed'` 才采信（客户端自报的 confirmed 标志不采信），否则 400；下一旗标选择＝确定性兴趣规则（opened path＋clue/quote 关键词亲和；guess 统计为后续细化）排序 links，LLM 只排序不发明。FreeNote 互补＝只取"鸟"标签素材进节点素材池（coread 模式），原话仅家庭保管。
 
 ## 8. 隐私与红线（持续生效）
 
