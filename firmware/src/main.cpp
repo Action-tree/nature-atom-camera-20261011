@@ -60,8 +60,8 @@ static void click(int pin,bool longPress){
  }
  int direction=pin==PIN_UP?-1:1;
  if(view==MENU){if(pin==PIN_OK){if(selected==0){if(hasFlags()){showMap();}else{localBody="";part=page=0;showReader();}}else if(selected==1){motionAction("calibrate");}else{reviewPart=0;review();}}else{selected=(selected+direction+3)%3;showMenu();}return;}
- if(view==MAP){int n;{xSemaphoreTake(stateLock,portMAX_DELAY);n=taskDoc["flags"].size();xSemaphoreGive(stateLock);}if(pin==PIN_OK){flagPage=0;showFlag();}else{flagSel=(flagSel+direction+n)%n;showMap();}return;}
- if(view==FLAG){if(pin==PIN_OK){if(flagPage<3){flagPage++;showFlag();}else showMap();}else{flagPage=std::max(0,std::min(3,flagPage+direction));showFlag();}return;}
+ if(view==MAP){int n;{xSemaphoreTake(stateLock,portMAX_DELAY);n=taskDoc["flags"].size();xSemaphoreGive(stateLock);}if(n<=0){showReader();return;}if(pin==PIN_OK){flagPage=0;showFlag();}else{flagSel=(flagSel+direction+n)%n;showMap();}return;}
+ if(view==FLAG){int n;{xSemaphoreTake(stateLock,portMAX_DELAY);n=taskDoc["flags"].size();xSemaphoreGive(stateLock);}if(n<=0){showReader();return;}if(pin==PIN_OK){if(flagPage<3){flagPage++;showFlag();}else showMap();}else{flagPage=std::max(0,std::min(3,flagPage+direction));showFlag();}return;}
  if(view==CLUES){if(pin==PIN_OK)chooseClue();else{selected=(selected+direction+6)%6;showClue();}return;}
  if(view==REVIEW){if(pin==PIN_OK)confirmReview();else{reviewPart=std::max(0,reviewPart+direction);review();}return;}
  if(view==MOVEMENT){if(pin==PIN_OK){auto m=readMotion();motionAction(m.phase==MotionEngine::RUNNING?"stop":m.phase==MotionEngine::READY||m.phase==MotionEngine::FINISHED?"start":"calibrate");}return;}

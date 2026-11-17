@@ -10,6 +10,7 @@ static Frame lastFrame;static bool haveLast=false;
 extern bool natureDisplayFault;
 extern JsonDocument taskDoc;
 extern Preferences prefs;
+extern SemaphoreHandle_t stateLock;
 class Paper:public Adafruit_GFX {
 public:GFXcanvas1 canvas{480,800};Paper():Adafruit_GFX(240,400){}
  void drawPixel(int16_t x,int16_t y,uint16_t c) override {canvas.fillRect(x*2,y*2,2,2,c);}
@@ -51,10 +52,10 @@ static void renderText(Paper& paper,U8G2_FOR_ADAFRUIT_GFX& font,const Frame& f){
  auto wrap=[&](const char* text,int y,int end){int x=14;const char* p=text;while(*p&&y<=end){int n=(*p&0x80)==0?1:(*p&0xE0)==0xC0?2:(*p&0xF0)==0xE0?3:4;if(strlen(p)<size_t(n))break;char ch[5]={};for(int i=0;i<n&&p[i];i++)ch[i]=p[i];int w=font.getUTF8Width(ch);if(*p=='\n'||x+w>226){x=14;y+=22;if(*p=='\n'){p++;continue;}}if(y>end)break;font.setCursor(x,y);font.print(ch);x+=w;p+=n;}return *p!=0;};
  wrap(f.title,58,92);bool clipped=wrap(f.body,112,368);if(String(f.title)=="这次留下哪一种线索？")cueIcon(paper,String(f.body),120,250);paper.drawFastHLine(14,378,212,0);wrap(clipped?"内容较长，请在手机看完整记录":f.footer,392,392);
 }
-static void renderMap(Paper& paper,U8G2_FOR_ADAFRUIT_GFX& font,int sel){
- JsonArray flags=taskDoc["flags"].as<JsonArray>();int n=flags.size();if(!n)return;if(sel<0||sel>=n)sel=0;
+static void renderMap(Paper& paper,U8G2_FOR_ADAFRUIT_GFX& font,int sel,JsonDocument& doc){
+ JsonArray flags=doc["flags"].as<JsonArray>();int n=flags.size();if(!n)return;if(sel<0||sel>=n)sel=0;
  paper.canvas.drawBitmap(0,0,BOARD_COAST_BITS,BOARD_MAP_W,BOARD_MAP_H,0);
- JsonArray route=taskDoc["route"].as<JsonArray>();int px=0,py=0;bool first=true;
+ JsonArray route=doc["route"].as<JsonArray>();int px=0,py=0;bool first=true;
  for(JsonVariant v:route){int x,y;proj(v[0].as<float>(),v[1].as<float>(),x,y);if(!first)paper.canvas.drawLine(px,py,x,y,0);px=x;py=y;first=false;}
  int i=0;for(JsonObject fl:flags){int x,y;proj(fl["coord"][0].as<float>(),fl["coord"][1].as<float>(),x,y);
   if(fl["offRoute"]|false)paper.canvas.drawRect(x-9,y-9,18,18,0);
@@ -65,13 +66,13 @@ static void renderMap(Paper& paper,U8G2_FOR_ADAFRUIT_GFX& font,int sel){
  paper.canvas.fillRect(0,560,480,240,1);paper.canvas.drawFastHLine(0,560,480,0);
  JsonObject fl=flags[sel];
  auto wrap=[&](const char* text,int y,int end){int x=14;const char* p=text;while(*p&&y<=end){int nn=(*p&0x80)==0?1:(*p&0xE0)==0xC0?2:(*p&0xF0)==0xE0?3:4;if(strlen(p)<size_t(nn))break;char ch[5]={};for(int j=0;j<nn&&p[j];j++)ch[j]=p[j];int w=font.getUTF8Width(ch);if(*p=='\n'||x+w>226){x=14;y+=22;if(*p=='\n'){p++;continue;}}if(y>end)break;font.setCursor(x,y);font.print(ch);x+=w;p+=nn;}return *p!=0;};
- font.setCursor(14,292);font.print(fl["kicker"].as<String>());font.setCursor(196,292);font.print(String(sel+1)+" / "+String(n));
+ font.setCursor(14,292);font.print(fl["kicker"].as<String>());font.setCursor(176,292);font.print(String(sel+1)+" / "+String(n));
  wrap(fl["title"].as<String>().c_str(),316,338);
  if(fl["note"].is<String>())wrap(fl["note"].as<String>().c_str(),352,372);
- wrap("上下选旗标 中键打开 BOOT录音",386,396);
+ wrap("上下选旗 中键打开 BOOT录音",386,396);
 }
-static void renderFlag(Paper& paper,U8G2_FOR_ADAFRUIT_GFX& font,int idx){
- JsonArray flags=taskDoc["flags"].as<JsonArray>();int n=flags.size();if(!n)return;int sel=idx/4,page=idx%4;if(sel<0||sel>=n)sel=0;
+static void renderFlag(Paper& paper,U8G2_FOR_ADAFRUIT_GFX& font,int idx,JsonDocument& doc){
+ JsonArray flags=doc["flags"].as<JsonArray>();int n=flags.size();if(!n)return;int sel=idx/4,page=idx%4;if(sel<0||sel>=n)sel=0;
  JsonObject fl=flags[sel];JsonVariant g=fl["guess"];
  auto wrap=[&](const char* text,int y,int end){int x=14;const char* p=text;while(*p&&y<=end){int nn=(*p&0x80)==0?1:(*p&0xE0)==0xC0?2:(*p&0xF0)==0xE0?3:4;if(strlen(p)<size_t(nn))break;char ch[5]={};for(int j=0;j<nn&&p[j];j++)ch[j]=p[j];int w=font.getUTF8Width(ch);if(*p=='\n'||x+w>226){x=14;y+=22;if(*p=='\n'){p++;continue;}}if(y>end)break;font.setCursor(x,y);font.print(ch);x+=w;p+=nn;}return *p!=0;};
  paper.drawRoundRect(2,2,236,396,8,0);font.setCursor(14,22);font.print(fl["kicker"].as<String>());font.setCursor(14,46);font.print(fl["title"].as<String>());paper.drawFastHLine(14,56,212,0);
@@ -82,7 +83,7 @@ static void renderFlag(Paper& paper,U8G2_FOR_ADAFRUIT_GFX& font,int idx){
    if(kind=="choice"){int y=180;for(JsonVariant o:g["options"].as<JsonArray>()){wrap(String("· "+o.as<String>()).c_str(),y,y+22);y+=30;}}
    else if(kind=="number")wrap(String("单位："+g["unit"].as<String>()+"。BOOT 录下你猜的数字。").c_str(),180,240);
    else wrap("直线，还是 S 形弯线？BOOT 录下你的理由。",180,240);}
-  wrap("猜完按 BOOT 录8秒 中键看揭示",386,396);}
+  wrap("BOOT录猜想 中键看揭示",386,396);}
  else{wrap(g.is<JsonObject>()?g["reveal"].as<String>().c_str():"把问题带出门，就是这一站的收获。",90,220);wrap(String("手账："+fl["journal"].as<String>()).c_str(),240,300);if(fl["next"].is<String>()&&fl["next"].as<String>().length())wrap(String("下一旗标："+fl["next"].as<String>()).c_str(),320,342);wrap("中键回地图",386,396);}
 }
 static void displayTask(void*){
@@ -94,7 +95,7 @@ static void displayTask(void*){
   if(natureDisplayFault){Serial.println("DISPLAY busy timeout; sensor/network still running");continue;}
   lastFrame=f;haveLast=true;
   paper.canvas.fillScreen(1);
-  if(f.kind==1)renderMap(paper,font,f.index);else if(f.kind==2)renderFlag(paper,font,f.index);else renderText(paper,font,f);
+  if(f.kind==1||f.kind==2){JsonDocument snap;xSemaphoreTake(stateLock,portMAX_DELAY);snap=taskDoc;xSemaphoreGive(stateLock);if(f.kind==1)renderMap(paper,font,f.index,snap);else renderFlag(paper,font,f.index,snap);}else renderText(paper,font,f);
   transpose(prefs.getUChar("rot",0)==1);
   if(first){EPD_3IN97_Display_Base(panelBuf);first=false;}
   else {EPD_3IN97_Init_Fast();EPD_3IN97_Display_Fast_Base(panelBuf);}
