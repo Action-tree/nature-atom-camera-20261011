@@ -12,7 +12,7 @@ export default function RouteMap({theme,current,opened,onSelect}){
  const flags=nodes.filter(n=>n.coord);const legends=nodes.filter(n=>!n.coord);
  const listRef=useRef(flags.map(n=>n.id));
  function key(e){
-  const ids=listRef.current;const i=ids.indexOf(current);
+  const ids=listRef.current;if(!ids.length)return;const i=ids.indexOf(current);
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const d=e.key==='ArrowDown'?1:-1;const next=ids[(Math.max(i,0)+d+ids.length)%ids.length];onSelect(next);}
   if(e.key==='Enter'&&current)onSelect(current);
  }
