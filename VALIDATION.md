@@ -166,7 +166,7 @@ esptool 所示 `arduino-lib-builder` 与 2025 时间来自预编译 SDK 描述�
 - 回归：npm test 22 pass / 0 fail；build ✓。
 - 结论：⑤→⑥ 的**网页＋服务端**腿已真浏览器贯通；真板上仅剩「孩子物理按中键确认」这一家庭动作未实证（红线不可代劳）。模拟通过≠真机通过，真板 ⑤⑥ 仍待家庭操作补记。
 
-## 故事链引擎 L1 验证（2026-11-17 夜，T1–T11）
+## 故事链引擎 L1 验证（2026-11-17 夜，T1–T11；模拟/真浏览器，非真机）
 范围：Journey 重构为故事链单入口＋21 节点主题（北极燕鸥两个夏天）＋18 旗标全局地图（含鲁滨逊岛 offRoute 诚实标注）＋/api/story 接地创作端点＋v1→v2 迁移＋手账记忆。固件零改动（`git diff b15f1f3..HEAD -- firmware/` 为空）。
 
 ### 自动化证据
@@ -188,10 +188,13 @@ esptool 所示 `arduino-lib-builder` 与 2025 时间来自预编译 SDK 描述�
 
 ### 未跑项（诚实标注）
 - `tests/browser.mjs`、`tests/revision.mjs`、`tests/offline-loop.mjs` 首跑报 **Executable doesn't exist**：Playwright chromium headless shell 下载中（~15KB/s，磁盘紧 836Mi）。按计划预案改用上述 browser-use 等效实证；**移动四屏溢出检查、路牌 PNG 导出、QR 码、browser.mjs 全量断言待 chromium 下完后补跑**。
+- outbox 守卫（未确认录音→拒绝 repack）本轮未在浏览器重验：守卫在客户端 syncBoard，11-16 段已有模拟实证；browser.mjs 含该断言，待 chromium 补跑。
 - 真板 ④原话确认、⑤⑥端到端仍 gated 在家庭物理动作（见下）。
 
 ### 真板队列 TTL 事故与恢复（红线记录）
 - 事故：server/device.js cleanup() 按 expiresAt（6h TTL）清理队列，真板队列曾过期被清，板子 fetchTask 404。
-- 恢复：按本文档 line 141 配方重建同 code 条目（taskPack('上海','park') 强制 id=c379cd81-fec3-4b6a-bc15-a4fc3bc36398，acknowledged:true）→板子 GET /audio/:id 404 自动重置 recorded 重传，**3 段录音从板子 flash 完整回到队列**。板子 flash 是录音最终真相源（WAV 只在 confirmed 后删）。
+- 恢复：按本文档 line 141 配方重建同 code 条目（taskPack('上海','park') 强制 id=c379cd81-fec3-4b6a-bc15-a4fc3bc36398，acknowledged:true）→板子 GET /audio/:id 404 自动重置 recorded 重传，**3 段录音从板子 flash 完整回到队列**。板子 flash 是录音最终真相源（WAV 只在 confirmed 后删）。旧段（11-16）记 1 条录音；现队列 3 个不同 eventId（板子其后又录了音），均从 flash 完整恢复，无丢失。
 - 本轮红线 curl 核查（只读 GET status）：acknowledged:true、records:0、taskId c379cd81…、audio 3 条全 needs_transcript（542ce3422ce04e3b-54860／85e62914f05aba22-6217705／85e62914f05aba22-6249190）、motion idle。**未 repack、未发任何写请求，真板队列完好**。
 - ⚠️ 再过期风险：当前 expiresAt=2026-11-17T19:09:58.951Z（本地 **11-18 03:09**）。若届时家庭未完成确认，队列会再次被 TTL 清掉；录音仍在板子 flash，可按上述配方再次恢复，不丢数据。建议家庭在 03:09 前完成「大人网页补文字→孩子板子按中键确认」，或接受夜间再恢复一次。
+
+结论：**L1 软件闭环通过（模拟/真浏览器，非真机）**。L2 真机端到端仍 gated 在家庭物理动作；模拟通过≠真机通过。
