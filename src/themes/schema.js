@@ -14,12 +14,12 @@ export function validTheme(t,artIds){
   for(const k of ['detail','human','loop','anchor','safety'])if(n[k]!=null&&String(n[k]).length>500)return false;
   if(!Array.isArray(n.sources)||!n.sources.length||!n.sources.every(s=>sources.has(s)))return false;
   if(!Array.isArray(n.links)||!n.links.every(l=>l&&ids.has(l.to)&&typeof l.why==='string'))return false;
-  if(n.variants!=null&&(!Array.isArray(n.variants)||!n.variants.every(v=>v.when&&typeof v.when==='object')))return false;
+  if(n.variants!=null&&(!Array.isArray(n.variants)||!n.variants.every(v=>v&&typeof v==='object'&&v.when&&typeof v.when==='object'&&!Array.isArray(v.when))))return false;
   if(!n.journal||typeof n.journal.prompt!=='string'||typeof n.journal.stamp!=='string')return false;
   if(n.flag!=null){
    if(!FLAG_KINDS.includes(n.flag.kind))return false;
    if(!Array.isArray(n.coord)||n.coord.length!==2)return false;
-   const [lon,lat]=n.coord;if(typeof lon!=='number'||typeof lat!=='number'||lon<-180||lon>180||lat<-90||lat>90)return false;
+   const [lon,lat]=n.coord;if(!Number.isFinite(lon)||!Number.isFinite(lat)||lon<-180||lon>180||lat<-90||lat>90)return false;
    if(n.flag.parent!=null&&!ids.has(n.flag.parent))return false;
    if((n.flag.kind==='extension'||n.flag.offRoute)&&typeof n.flag.note!=='string')return false;
   }
