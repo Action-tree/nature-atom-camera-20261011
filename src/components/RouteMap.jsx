@@ -27,6 +27,11 @@ export default function RouteMap({theme,current,opened,onSelect}){
  <text x="84" y="155" className="land-label">北美洲</text><text x="149" y="428" className="land-label">南美洲</text><text x="567" y="152" className="land-label">欧洲</text><text x="542" y="314" className="land-label">非洲</text><text x="319" y="631" className="land-label">南极洲</text><text x="235" y="304" className="ocean-label">大 西 洋</text>
  <path d={north} fill="none" stroke="#4f8075" strokeWidth="2" strokeDasharray="6 6" opacity=".5"/><path d={south} fill="none" stroke="#c96741" strokeWidth="2.5"/>
  <text x="281" y="392" fill="#527969" fontSize="11" transform="rotate(-48 281 392)">借风北返</text>
+ {flags.map(n=>{const [x,y]=proj(n.coord);
+  return <g key={'label-'+n.id} onClick={()=>onSelect(n.id)}>
+   <text x={x+14} y={y-6} className="stop-label">{n.title.slice(0,8)}</text>
+   {n.flag?.note&&!n.flag.offRoute&&<text x={x+14} y={y+9} className="stop-sub">{n.flag.note.slice(0,12)}</text>}
+  </g>;})}
  {flags.map(n=>{const [x,y]=proj(n.coord);const isOpen=opened.includes(n.id);const isCur=current===n.id;const kind=n.flag?.kind||'route';
   const color=kind==='bio'?'#567b6f':kind==='ship'?'#345868':kind==='extension'?'#8a6d4b':'#c96741';
   return <g key={n.id} className="map-stop" role="button" tabIndex={0} aria-label={`${n.title}${isOpen?'，已打开':'，未打开'}${n.flag?.note?'，'+n.flag.note:''}`} onClick={()=>onSelect(n.id)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSelect(n.id);}}}>
@@ -38,8 +43,6 @@ export default function RouteMap({theme,current,opened,onSelect}){
     :<circle cx={x} cy={y} r={isCur?8:6} fill={isOpen?color:'#e6eff0'} stroke={color} strokeWidth="2"/>}
    {!isOpen&&kind!=='ship'&&<text x={x} y={y+3.5} textAnchor="middle" fontSize="9" fill={color}>?</text>}
    {n.flag?.offRoute&&<><rect x={x-26} y={y-26} width="52" height="52" fill="none" stroke={color} strokeWidth="1" strokeDasharray="4 4"/><text x={x} y={y+40} textAnchor="middle" fontSize="9" fill={color}>另一片海·太平洋</text></>}
-   <text x={x+14} y={y-6} className="stop-label">{n.title.slice(0,8)}</text>
-   {n.flag?.note&&!n.flag.offRoute&&<text x={x+14} y={y+9} className="stop-sub">{n.flag.note.slice(0,12)}</text>}
   </g>;})}
  <g transform="translate(611 502)"><circle r="29" fill="none" stroke="#8ca9ac" strokeWidth=".7"/><path d="M0 -22L6 13L0 7L-6 13Z" fill="#254751"/><text y="-36" textAnchor="middle" className="map-degree">N</text></g>
  </svg>

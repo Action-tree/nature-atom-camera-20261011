@@ -18,6 +18,11 @@ try{
  await page.screenshot({path:path.join(artifacts,'story-desktop-home.png'),fullPage:true});
  assert.equal(await page.locator('.map-stop').count(),18);
  assert.equal(await page.locator('.map-legends button').count(),3);
+ // station label is clickable (two-layer map: labels under, hit circles over)
+ await page.locator('.stop-label',{hasText:'怎样抓到一条鱼'}).click();
+ assert.match(await page.locator('.story-panel .field-card h2').textContent(),/怎样抓到一条鱼/);
+ await page.locator('.map-legends button').first().click();
+ assert.match(await page.locator('.story-panel .field-card h2').textContent(),/一只鸟的一年有多长/);
  // n0 number guess → reveal → confirm
  await page.locator('.guess-number input').fill('5000');
  assert.match(await page.locator('.reveal-note').textContent(),/70,900/);
