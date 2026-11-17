@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-const DATA_FILE=join(dirname(fileURLToPath(import.meta.url)),'data','queues.json');
+const DATA_FILE=process.env.NATURE_ATOM_QUEUE_FILE||join(dirname(fileURLToPath(import.meta.url)),'data','queues.json');
 export const queues=loadQueues();
 function loadQueues(){
  try{

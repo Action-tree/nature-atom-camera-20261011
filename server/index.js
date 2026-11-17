@@ -2,7 +2,7 @@ import express from 'express';
 import {voiceRouter,asrConfigured} from './asr.js';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {THEME,nodeById,nodeStory} from '../src/storyEngine.js';
+import {THEME,nodeById,nodeStory,interestRank,feedbackSignals} from '../src/storyEngine.js';
 import {deviceRouter} from './device.js';
 import {queues} from './queueStore.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -22,11 +22,13 @@ app.post('/api/story',async(req,res)=>{
   if(node.guess.kind==='choice'&&!node.guess.options.includes(guess))return res.status(400).json({error:'请选一个给出的选项。'});
   if(node.guess.kind==='path'&&typeof guess!=='string')return res.status(400).json({error:'请选一条路线。'});
  }
+ let signals={};
  if(feedback){
   const q=queues.get(String(feedback.code));const a=q?.audio?.get(String(feedback.eventId));
   if(!a||a.status!=='confirmed')return res.status(400).json({error:'板子上的录音还没有被孩子确认。先在大人帮助下补文字、孩子按中键确认，再迭代下一旗标。'});
+  signals=feedbackSignals(q.records,String(feedback.eventId));
  }
- const fallback=()=>res.json(nodeStory(THEME,node,guess,quote));
+ const fallback=()=>res.json(nodeStory(THEME,node,guess,quote,signals));
  if(!process.env.AI_GATEWAY_API_KEY||!process.env.AI_GATEWAY_BASE_URL)return fallback();
  const ip=req.ip;const now=Date.now();let bucket=limits.get(ip);if(!bucket||now-bucket.since>600000)bucket={since:now,n:0};bucket.n++;limits.set(ip,bucket);
  if(limits.size>2000)for(const [key,val] of limits)if(now-val.since>600000)limits.delete(key);
@@ -45,8 +47,10 @@ app.post('/api/story',async(req,res)=>{
   if(!r.ok)return fallback();
   const raw=data.choices?.[0]?.message?.content;const parsed=JSON.parse(raw?.replace(/^```(?:json)?\s*|\s*```$/g,''));
   if(typeof parsed.story!=='string'||parsed.story.length>220||typeof parsed.journalLine!=='string'||parsed.journalLine.length>40||typeof parsed.followup!=='string'||parsed.followup.length>100)return fallback();
+  const ranked=interestRank(node,signals);
   let nextOptions=Array.isArray(parsed.nextOptions)?parsed.nextOptions.filter(o=>o&&linkIds.includes(o.to)&&typeof o.label==='string'&&typeof o.why==='string').slice(0,3):[];
-  if(nextOptions.length<2)nextOptions=node.links.slice(0,3).map(l=>({to:l.to,label:nodeById(l.to).title,why:l.why}));
+  nextOptions.sort((a,b)=>ranked.findIndex(r=>r.to===a.to)-ranked.findIndex(r=>r.to===b.to));
+  if(nextOptions.length<2){const have=new Set(nextOptions.map(o=>o.to));for(const r of ranked){if(nextOptions.length>=3)break;if(!have.has(r.to)){nextOptions.push(r);have.add(r.to);}}}
   return res.json({mode:'ai',story:parsed.story,journalLine:parsed.journalLine,followup:parsed.followup,nextOptions,sourceIds:[...new Set([...node.sources,node.guess?.revealSource].filter(Boolean))]});
  }catch{return fallback();}
 });
