@@ -5,14 +5,14 @@ import {addActivity} from '../memory.js';
 import {pairedDevice,repackDevice,deviceCommand,deviceStatus} from '../deviceClient.js';
 import VoiceInput from './VoiceInput.jsx';
 import BirdPlate from './BirdPlate.jsx';
-export default function CoRead({state,setState,onBadge,onSources}){
+export default function CoRead({state,setState,onBadge,onSources,embedded=false}){
  const [view,setView]=useState(0);const [quote,setQuote]=useState('');const [echo,setEcho]=useState(null);
  const [revealed,setRevealed]=useState(false);const [detail,setDetail]=useState(false);const [error,setError]=useState('');
  const [playing,setPlaying]=useState(false);const audio=useRef(null);
  const f=COREAD_FRAGMENTS[view];const last=view===COREAD_FRAGMENTS.length-1;
  const done=(state.activities||[]).filter(a=>a.category==='coread').length;
  const [device,setDevice]=useState(pairedDevice);const [board,setBoard]=useState(null);
- const [syncedId,setSyncedId]=useState(null);const [autoSync,setAutoSync]=useState(true);const [busy,setBusy]=useState(false);const [msg,setMsg]=useState('');
+ const [syncedId,setSyncedId]=useState(null);const [autoSync,setAutoSync]=useState(!embedded);const [busy,setBusy]=useState(false);const [msg,setMsg]=useState('');
  useEffect(()=>{const h=()=>setDevice(pairedDevice());window.addEventListener('nature-device',h);return()=>window.removeEventListener('nature-device',h);},[]);
  useEffect(()=>{setQuote('');setEcho(null);setRevealed(false);setDetail(false);setError('');setPlaying(false);audio.current?.pause();},[view]);
  useEffect(()=>{if(!device)return;let alive=true;async function poll(){try{const d=await deviceStatus(device.code);if(alive)setBoard({taskId:d.taskId,acknowledged:d.acknowledged,online:true,pending:(d.audio||[]).filter(a=>a.status!=='confirmed').length});}catch{if(alive)setBoard(b=>({...b,online:false}));}}poll();const t=setInterval(poll,3000);return()=>{alive=false;clearInterval(t);};},[device?.code]);
@@ -26,7 +26,8 @@ export default function CoRead({state,setState,onBadge,onSources}){
  async function play(){if(!audio.current)return;if(playing){audio.current.pause();setPlaying(false);return;}try{if(audio.current.ended)audio.current.currentTime=0;await audio.current.play();setPlaying(true);}catch{setError('这段参考录音暂时无法播放。');}}
  const boardState=!device?'none':!board?.online?'offline':board?.pending>0?'blocked':syncedId&&board.taskId===syncedId?(board.acknowledged?'showing':'fetching'):'stale';
  const boardLabel={none:'未连接板子',offline:'板子离线',blocked:'板子有待确认录音',showing:'板子正在显示这一段',fetching:'板子正在领取…',stale:'板子还在上一段'}[boardState];
- return <><section className="journey-heading coread-heading"><div><div className="eyebrow"><span/>每日观鸟 · 居家共读图鉴</div><h1>翻开一本书，<br/><em>让一只鸟显影。</em></h1><p>读一段鸟的科学故事，答一个线索，留下一个观察路牌。不必去户外，窗边也是出发。</p></div><div className="journey-count"><span>共读进度</span><strong>{String(view+1).padStart(2,'0')}<i>/ {String(COREAD_FRAGMENTS.length).padStart(2,'0')}</i></strong><span>已留下 {done} 条共读回音。</span></div></section>
+ return <>{!embedded&&<section className="journey-heading coread-heading"><div><div className="eyebrow"><span/>每日观鸟 · 居家共读图鉴</div><h1>翻开一本书，<br/><em>让一只鸟显影。</em></h1><p>读一段鸟的科学故事，答一个线索，留下一个观察路牌。不必去户外，窗边也是出发。</p></div><div className="journey-count"><span>共读进度</span><strong>{String(view+1).padStart(2,'0')}<i>/ {String(COREAD_FRAGMENTS.length).padStart(2,'0')}</i></strong><span>已留下 {done} 条共读回音。</span></div></section>}
+ {embedded&&<div className="coread-embedded-intro"><span className="eyebrow"><span/>居家共读 · 何以为鸟</span><p>燕鸥的旅程之外，窗边也能出发：读一段鸟的科学故事，答一个线索，让一只鸟显影。</p></div>}
  <section className="journey-grid coread-grid">
   <div className="coread-plate"><div className="plate-topline"><span className="micro">SPECIMEN No.{f.num}</span><span className="map-pill">{f.theme}</span></div>
    <BirdPlate bird={f.bird} revealed={revealed}/>
@@ -50,12 +51,12 @@ export default function CoRead({state,setState,onBadge,onSources}){
    <div className="panel-footnote">事实来自家庭共读《何以为鸟》的 FreeNote 口述记录；故事文字为原创转述，观察游戏点子来自阅读者自己。</div>
   </div>
  </section>
- <section className="coread-sync" aria-label="同步到墨水屏板子">
+ {!embedded&&<section className="coread-sync" aria-label="同步到墨水屏板子">
   <div className="sync-head"><span className="micro"><TabletSmartphone size={13}/> E-INK READER / 墨水屏同步</span><span className={'sync-state '+boardState}>{boardLabel}</span></div>
   {device?<><div className="sync-body"><div className="sync-preview"><span className="micro">PAGE 01 · {f.theme}</span><strong>{f.title}</strong><p>{f.fact.slice(0,60)}…</p></div>
    <div className="sync-controls"><button className="primary" onClick={()=>sync(f)} disabled={busy}><RefreshCw size={15}/>{busy?'同步中…':'同步这一段到板子'}</button><button className="secondary" onClick={resetReader} disabled={busy}><RotateCcw size={15}/>翻回第一页</button><label className="sync-auto"><input type="checkbox" checked={autoSync} onChange={e=>setAutoSync(e.target.checked)}/>翻页时自动同步</label></div></div>
    {(boardState==='stale'||boardState==='blocked')&&<p className="sync-hint">板子还没领取新内容。若板子上有「待确认的录音」，请先在「户外走起」由大人补文字、孩子在板子按中键确认；录音清空后，板子会自动翻到共读页。</p>}
    {msg&&<p className="sync-msg" role="status">{msg}</p>}</>
   :<p className="sync-hint">还没有连接板子。到「户外走起！· 装入阅读器」连接后，就能把共读页同步到墨水屏，孩子在板子上上下翻页读故事。</p>}
- </section></>;
+ </section>}</>;
 }

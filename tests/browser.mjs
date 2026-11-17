@@ -90,7 +90,7 @@ try{
  await page.getByRole('button',{name:'关闭弹窗'}).click();
  // mobile four screens
  await page.setViewportSize({width:390,height:844});
- for(const name of ['迁徙旅程','一起跑一场','声音猜想','我的手账']){
+ for(const name of ['燕鸥·两个夏天','一起跑一场','声音猜想','我的手账']){
   await page.getByRole('button',{name:'展开导航'}).click();
   await page.locator('.site-header nav').getByRole('button',{name,exact:true}).click();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`mobile overflow ${name}`);

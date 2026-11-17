@@ -7,6 +7,7 @@ import {pairedDevice,pairDevice,repackDevice,deviceStatus} from '../deviceClient
 import VoiceInput from './VoiceInput.jsx';
 import RouteMap from './RouteMap.jsx';
 import NodeArt from './NodeArt.jsx';
+import CoRead from './CoRead.jsx';
 export default function Journey({state,setState,onBadge,onSources}){
  const node=nodeById(state.chain.current)||nodeById(THEME.entry);
  const [guess,setGuess]=useState(null);const [quote,setQuote]=useState('');const [reply,setReply]=useState(null);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [detail,setDetail]=useState(false);const [boardMsg,setBoardMsg]=useState('');
@@ -29,14 +30,14 @@ export default function Journey({state,setState,onBadge,onSources}){
  }
  function confirm(){setState(s=>confirmEntry(s,node.id,guess,reply.quote,reply));}
  async function syncBoard(){
-  setBoardMsg('');const pack=storyPack(node,{city:'故事链'});
+  setBoardMsg('');const pack=storyPack(node,{city:'故事链'},state.chain.opened);
   try{
    const existing=pairedDevice();
    if(existing){
     const st=await deviceStatus(existing.code);
     if((st.audio||[]).some(a=>a.status!=='confirmed')){setBoardMsg('板子上还有未确认的录音。先请大人补文字、孩子按中键确认，再同步新旗标。');return;}
     await repackDevice(existing.code,pack);
-    setBoardMsg('新旗标已装入板子队列。板子 MENU→read 或上下键翻三页；尚未真机确认。');
+    setBoardMsg('新旗标已装入板子队列。板子会自动翻到燕鸥地图：上下选旗标，中键打开。');
    }else{await pairDevice(pack);setBoardMsg('已生成领取凭证，去「户外走起」连接板子。');}
   }catch{setBoardMsg('设备队列暂不可用，可以先下载任务包。');}
  }
@@ -76,7 +77,8 @@ export default function Journey({state,setState,onBadge,onSources}){
    <button className="text-button" onClick={()=>setReply(null)}><RotateCcw size={13}/>我想改一改</button></div>}
   {error&&<p className="error" role="alert">{error}</p>}
  </div>}
- <div className="board-sync"><button className="secondary" onClick={syncBoard} disabled={busy}><Monitor size={15}/>把这面旗标装入板子</button><button className="secondary" onClick={()=>downloadFile('自然原子-故事链任务包.json',JSON.stringify(storyPack(node,{city:'故事链'}),null,2))}><Download size={15}/>下载任务包</button><button className="secondary" onClick={()=>downloadFile('自然原子-故事链阅读器.html',offlineReader(storyPack(node,{city:'故事链'})),'text/html;charset=utf-8')}><Download size={15}/>离线阅读器</button>{boardMsg&&<p className="status-message" role="status">{boardMsg}</p>}<p className="fine-print">板子上下键翻当前旗标三页；换旗标靠网页同步或 MENU→read。录音只作手账素材，不驱动故事链（loop-2 再接）。</p></div>
+ <div className="board-sync"><button className="secondary" onClick={syncBoard} disabled={busy}><Monitor size={15}/>把这面旗标装入板子</button><button className="secondary" onClick={()=>downloadFile('自然原子-故事链任务包.json',JSON.stringify(storyPack(node,{city:'故事链'},state.chain.opened),null,2))}><Download size={15}/>下载任务包</button><button className="secondary" onClick={()=>downloadFile('自然原子-故事链阅读器.html',offlineReader(storyPack(node,{city:'故事链'},state.chain.opened)),'text/html;charset=utf-8')}><Download size={15}/>离线阅读器</button>{boardMsg&&<p className="status-message" role="status">{boardMsg}</p>}<p className="fine-print">板子进入燕鸥地图：上下键选旗标，中键打开简图、故事、猜想、揭示四页。录音只作手账素材，不驱动故事链（loop-2 再接）。</p></div>
  <div className="panel-footnote">阅读与想象，也是一种出发。</div>
- </div></section></>;
+ </div></section>
+ <CoRead embedded state={state} setState={setState} onBadge={onBadge} onSources={onSources}/></>;
 }
