@@ -202,7 +202,7 @@ esptool 所示 `arduino-lib-builder` 与 2025 时间来自预编译 SDK 描述�
 ### 最终整体审查修复（合并前）
 - J1（Important）：数字猜想仅 1 位（如 n3 猜 5 天）且未写字时，listen() 的 `text.length<2` 门误拒（按钮可点却报错）。修复＝新增纯函数 `entryText(quote,guess)`（storyEngine.js，非空即可、300 字截断），Journey 接入；TDD 红→绿，新增 1 测试。
 - M1（Minor）：「重新开始」只覆写 v2，v1 旧记录残留 localStorage 与清除措辞不符。修复＝重置时 removeItem(LEGACY_KEY)＋弹窗文案补「旧版遗留记录」。
-- 修复后回归：**npm test 46 pass / 0 fail**；build exit 0。M2（v1 return→n9 语义）/M3（prompt 40 vs 校验 100）为计划固化/无实害，合并后跟进。
+- 修复后回归：**npm test 46 pass / 0 fail**；build exit 0。browser-use 真浏览器实证 J1：n3 只填数字 5（不写字）→「让回音石听见」可点→知识卡回音正常（揭示 25 天）、无误拒；测试后 localStorage 完整恢复（journal 0、配对凭证完好）。M2（v1 return→n9 语义）/M3（prompt 40 vs 校验 100）为计划固化/无实害，合并后跟进。
 
 ## L2 真机端到端（待家庭物理动作，红线不可代劳）
 前置：大人网页给板子上 3 段录音（542ce3422ce04e3b-54860／85e62914f05aba22-6217705／85e62914f05aba22-6249190）补文字 → 孩子板子按中键逐条确认 → outbox 清空。
