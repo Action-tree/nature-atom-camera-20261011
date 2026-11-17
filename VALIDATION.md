@@ -246,3 +246,17 @@ esptool 所示 `arduino-lib-builder` 与 2025 时间来自预编译 SDK 描述�
 - **诚实边界**：页脚文字未用相机目视确认（无摄像头），以字宽数学保证单行容纳；地图/旗标页真机端到端仍 gated B4（家庭确认 3 段录音后才能 repack 地图包）。模拟通过≠真机通过。
 - **复审 APPROVED 后补完同类页脚（af4acaf 续）**：复审指出 main.cpp:20「原话还在路上」页脚「中键返回  不把待转写声音当成文字」256px 仍截断（3 段录音 needs_transcript 时可达）→缩为「中键返回 待转写不是文字」184px。pio run -t upload SUCCESS（0x10000 Hash verified）；EXPORT_TASK 3653 字节响应；红线核查 ack:true、records:0、3×needs_transcript 完好。
 - **可选遗留（复审 Minor，未改，pre-existing）**：kicker 分隔符「·」(U+00B7) 不在 wqy16_t_gb2312 字库，板子上不可见（web 正常）；后续可在固件渲染时以字库内分隔符替换，不改共享数据。触控热区 <44px 为 inherent，已按复审建议以可点标签扩大目标。
+
+## B4 试机就绪（gated 家庭动作，2026-11-17 夜）
+
+地图包已预生成并只读校验（未写真实队列）：storyPack(n0,{city:'故事链'},[]) → validPack:true、flags 18、route 8 点、pages 3、14,858 字节（< 固件 JsonDocument 容量）、offRoute n18、guess kinds choice/number/path、title≤11/guide≤21/fact≤40 字。契约由 tests/board-map.test.js（投影边界/18 旗标/字段限长/BoardMap.h 一致）覆盖，npm 50/50。
+
+**试机步骤（须家庭先完成第 1 步，红线不可代劳）：**
+1. 家庭在板子 REVIEW 页逐段确认 3 段原话（中键确认）。确认后 outbox 清空（WAV 仅 confirmed 后删）。**这一步是孩子/家庭的物理动作，AI 不伪造、不绕过。**
+2. outbox 空后，网页 Journey「把这面旗标装入板子」→ repack 地图包 → 板子 GET task → hasFlags()=true → 自动翻到燕鸥地图。
+3. 板子：上下键选旗标 → 中键打开四页（简图/简介 → 故事 → 猜想 → 揭示）→ BOOT 录猜想 → 中键回地图。目视确认 e-ink 地图渲染（需相机/亲眼）。
+4. 录音闭环仍可用：BOOT 录 8 秒 → 选线索 → 原话确认 → 网页路牌。
+
+**TTL 恢复预案**：真实队列 expiresAt=1794942598951（本地 2026-11-18 03:09）。若试机前过期：taskPack('上海','park') 强制 id=c379cd81-fec3-4b6a-bc15-a4fc3bc36398 ＋ acknowledged:true 重建 queues.json（先导出备份），板子 GET /audio 404 自动重传 3 段录音。恢复操作须透明汇报。
+
+**诚实边界**：地图/旗标页 e-ink 真机渲染尚未目视验证（gated 第 1 步）；竖版文字页/ROTATE/存储保留已真机实证。模拟通过≠真机通过。
