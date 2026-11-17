@@ -1,12 +1,12 @@
 import {chromium} from '@playwright/test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';
-const base=process.env.TEST_BASE||'http://127.0.0.1:5173';const browser=await chromium.launch({headless:true,args:['--no-sandbox']});const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+const base=process.env.TEST_BASE||'http://127.0.0.1:5173';const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const nav=name=>page.locator('nav').getByRole('button',{name,exact:true}).click();
 try{
  await page.goto(base);assert.equal(await page.locator('nav button').count(),4);await nav('一起跑一场');assert.equal(await page.locator('.adult-tools').count(),0);assert.equal(await page.locator('.speed-lane').count(),5);
  await page.getByRole('button',{name:'用手机体验'}).click();await page.getByRole('button',{name:'开始手机体验'}).click();
  for(let i=0;i<20;i++){await page.getByRole('button',{name:'点一下，跟上节奏'}).click();await page.waitForTimeout(265);}
  await page.getByRole('heading',{name:'刚才，你的身体有什么感觉？'}).waitFor();assert.equal(await page.getByRole('button',{name:'把我的感受收进路牌'}).isEnabled(),false);await page.getByRole('button',{name:'写下来'}).click();await page.getByLabel('摆臂后的感受').fill('快的时候像拍翅，慢的时候像风经过。');await page.getByRole('button',{name:'把我的感受收进路牌'}).click();
- let state=await page.evaluate(()=>JSON.parse(localStorage.getItem('nature-atom-tern-v1')));assert.equal(state.activities[0].measurement.source,'tap_demo');assert.equal(state.activities[0].measurement.strokes,20);
+ let state=await page.evaluate(()=>JSON.parse(localStorage.getItem('nature-atom-tern-v2')));assert.equal(state.activities[0].measurement.source,'tap_demo');assert.equal(state.activities[0].measurement.strokes,20);
  await page.getByRole('button',{name:'看看我的路牌'}).click();await page.getByRole('button',{name:'点击路牌，回看对话与金句'}).click();assert.match(await page.locator('.conversation-list').textContent(),/快的时候像拍翅/);await page.getByRole('button',{name:'关闭回音手记'}).click();
  await nav('一起跑一场');await page.getByRole('button',{name:'连接墨水屏',exact:true}).click();await page.getByRole('button',{name:'首次连接：生成连接码'}).click();await page.locator('.pair-code').waitFor();const code=await page.locator('.pair-code').textContent();const prefix=base+'/api/device/'+code;let seq=0;
  const send=async phase=>{const r=await fetch(prefix+'/motion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bootId:'browser-test',seq:++seq,runId:'test-run',phase,strokes:7,cadence:80,gameSpeed:phase==='running'?4:0,progress:phase==='finished'?100:28})});assert.equal(r.status,200);};

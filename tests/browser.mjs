@@ -5,7 +5,7 @@ import path from 'node:path';
 import {THEME,nodeById,nodeStory} from '../src/storyEngine.js';
 const base=process.env.TEST_BASE||'http://127.0.0.1:5173';
 const artifacts=path.resolve('../../tmp/verification');await fs.mkdir(artifacts,{recursive:true});
-const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
 const context=await browser.newContext({viewport:{width:1440,height:1100},acceptDownloads:true});
 const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/api/story',async route=>{const {nodeId,guess,quote}=route.request().postDataJSON();await route.fulfill({json:nodeStory(THEME,nodeById(nodeId),guess,quote)});});
@@ -21,27 +21,27 @@ try{
  // n0 number guess → reveal → confirm
  await page.locator('.guess-number input').fill('5000');
  assert.match(await page.locator('.reveal-note').textContent(),/70,900/);
- await page.getByRole('button',{name:'让回音石听见',exact:true}).click();
- await page.getByRole('button',{name:'我想改一改'}).click();
+ await page.locator('.story-panel').getByRole('button',{name:'让回音石听见',exact:true}).click();
+ await page.locator('.story-panel').getByRole('button',{name:'我想改一改'}).click();
  assert.equal(await page.locator('.guess-number input').inputValue(),'5000');
- await page.getByRole('button',{name:'让回音石听见',exact:true}).click();
+ await page.locator('.story-panel').getByRole('button',{name:'让回音石听见',exact:true}).click();
  await page.getByRole('button',{name:'确认，刻进手账'}).click();
  await page.locator('.saved-note').waitFor();
  // nextOptions → n1
  await page.locator('.next-options button').first().click();
- assert.match(await page.locator('.field-card h2').textContent(),/谁飞得更远/);
+ assert.match(await page.locator('.story-panel .field-card h2').textContent(),/谁飞得更远/);
  await page.getByRole('button',{name:'一口气飞多远',exact:true}).click();
  assert.match(await page.locator('.reveal-note').textContent(),/13,560/);
- await page.getByRole('button',{name:'让回音石听见',exact:true}).click();
+ await page.locator('.story-panel').getByRole('button',{name:'让回音石听见',exact:true}).click();
  await page.getByRole('button',{name:'确认，刻进手账'}).click();
  // map click → n5, variants hard acceptance
- await page.locator('.map-stop[aria-label*="怎样抓到一条鱼"]').click();
- await page.getByRole('button',{name:'写下来',exact:true}).click();
+ await page.locator('.map-stop[aria-label*="怎样抓到一条鱼"] circle').first().click();
+ await page.locator('.story-panel').getByRole('button',{name:'写下来',exact:true}).click();
  await page.locator('#discovery').fill('风把鱼群带到哪');
  await page.getByRole('button',{name:'翻开这一站的故事'}).click();
- assert.match(await page.locator('.story-detail').textContent(),/顺风与逆风/);
+ assert.match(await page.locator('.story-panel .story-detail').textContent(),/顺风与逆风/);
  await page.getByRole('button',{name:'先多看一眼',exact:true}).click();
- await page.getByRole('button',{name:'让回音石听见',exact:true}).click();
+ await page.locator('.story-panel').getByRole('button',{name:'让回音石听见',exact:true}).click();
  await page.getByRole('button',{name:'确认，刻进手账'}).click();
  // board outbox guard (simulated device)
  await page.evaluate(code=>localStorage.setItem('nature-atom-device-v1',JSON.stringify({code,expiresAt:Date.now()+3600000})),SIMCODE);

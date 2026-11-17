@@ -1,7 +1,7 @@
 import {chromium} from '@playwright/test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import path from 'node:path';
 import {initialState,confirmEntry,nodeStory,nodeById,THEME} from '../src/storyEngine.js';
 const artifacts=path.resolve('../../tmp/revision');await fs.mkdir(artifacts,{recursive:true});const base=process.env.TEST_BASE||'http://127.0.0.1:5173';
-const browser=await chromium.launch({headless:true,args:['--no-sandbox']});const context=await browser.newContext({viewport:{width:1440,height:1100},acceptDownloads:true});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});const context=await browser.newContext({viewport:{width:1440,height:1100},acceptDownloads:true});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const nav=async name=>{if(name==='户外走起！')await page.getByRole('button',{name:'户外走起！· 装入阅读器'}).click();else await page.locator('.site-header nav').getByRole('button',{name,exact:true}).click();};
 try{
  await page.goto(base);let seed=initialState();

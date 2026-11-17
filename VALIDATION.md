@@ -206,6 +206,31 @@ esptool 所示 `arduino-lib-builder` 与 2025 时间来自预编译 SDK 描述�
 
 ## L2 真机端到端（待家庭物理动作，红线不可代劳）
 前置：大人网页给板子上 3 段录音（542ce3422ce04e3b-54860／85e62914f05aba22-6217705／85e62914f05aba22-6249190）补文字 → 孩子板子按中键逐条确认 → outbox 清空。
-之后：网页点旗标 n5 → 装入板子（repack）→ 板子 MENU→read 翻三页 → 孩子按中键录猜想 → 大人补文字 → 孩子确认 → 网页手账出现该条 → PNG。
-验收：板子三页文字与 storyPack 一致；六线索页可翻；未确认录音时 repack 被网页守卫拒绝；确认后录音 wav 释放。
+之后：网页点旗标 n5 → 装入板子（repack）→ 板子自动翻到燕鸥地图（上下选旗、中键开四页：简图/故事/猜想/揭示）→ 孩子在旗标页按 BOOT 录猜想 → 大人补文字 → 孩子确认 → 网页手账出现该条 → PNG。
+验收：板子地图 18 旗标与航迹渲染正确、竖版方向合适（必要时串口 ROTATE）；旗标四页文字与 storyPack flags 一致；未确认录音时 repack 被网页守卫拒绝；确认后录音 wav 释放。
 状态：未执行。模拟通过≠真机通过。注意队列 TTL：本地 11-18 03:09 再过期，届时按 L1 段配方从板子 flash 恢复，不丢录音。
+
+## B1/B3 竖版地图固件＋网页去菜单化（2026-11-17 夜，commits 392bd09/c48150f/335e979）
+
+### 固件（真机烧录＋串口实证）
+- Display.cpp 重写：逻辑 480×800 竖版→软件转置到 800×480 面板；renderMap（海岸 bitmap＋航迹＋18 旗标＋选中/已打开/延伸图例）＋renderFlag 四页（简图导引/事实手账/猜想/揭示）；renderText 竖版重排。main.cpp：启动与 MENU 首项经 hasFlags 进地图；上下选旗、中键开四页、BOOT 任意页录音；选线索/确认原话后回地图；串口 ROTATE 运行时翻转。
+- 审查修复（335e979）：displayTask 渲染前持 stateLock 深拷贝 taskDoc（消除与 Network repack 的跨任务竞争）；MAP/FLAG 按键 n=0 守卫回退阅读器；地图计数器与页脚缩至 240 逻辑宽内。
+- 编译：pio run SUCCESS（RAM 30.2%、Flash 30.3%，1.59MB < 5MB app 分区）。首次编译错误 JsonObject.is<T>() 不存在→改 JsonVariant，已修。
+- 烧录×2：均只写 0x10000（app），Wrote … Hash of data verified，无整片擦除；platformio.ini 无擦除标志。
+- 串口实证：`Rotation toggled; redraw queued`＋e-Paper busy/release 刷新周期（ROTATE 往返各一次，rot 归 0）；`EXPORT_TASK` 返回 3653 字节旧任务包 id=c379cd81…——**两次烧录后 LittleFS 任务与录音索引完好**。
+- 红线只读核查（GET status）：acknowledged:true、records:0、audio 3 条全 needs_transcript（eventId 同 L1 段）、taskId c379cd81。**未 repack、未发任何写请求**。
+- 诚实边界：真板地图/旗标页渲染**尚未真机验证**——outbox 门禁止在 3 段录音确认前 repack 地图包，gated 在家庭动作（B4）。竖版文字阅读页与 ROTATE 已真机生效；地图页契约由 tests/board-map.test.js（投影/18 旗标/字段限长）与固件编译覆盖。
+
+### 网页（真浏览器 Chrome 实证）
+- NAV 4 项：燕鸥·两个夏天／一起跑一场／声音猜想／我的手账；共读不再独立菜单，CoRead embedded 内联 Journey 页尾（autoSync=false、隐藏 coread-sync，不会覆盖地图 pack）。storyPack 同步/下载携带 opened 旗标。
+- browser-use DOM 实证：nav 4 项、.coread-embedded-intro 存在、.coread-sync 不存在、内联共读选项→回音闭环正常、console 干净；测试前后 localStorage 三 key 备份/恢复。截图因浏览器面板隐藏不可用，以 DOM 断言为证。
+- 地图标签遮挡修复：.stop-label/.stop-sub pointer-events:none——相邻旗标标签原先拦截点击（真实 UX 缺陷，Playwright 首跑暴露）。
+- **T9 补跑完成**（本机 Chrome channel:'chrome'，免 chromium 下载；六脚本统一加 channel）：
+  - `tests/browser.mjs` **PASS**：18 旗标＋3 图例、数字/选择猜想、揭示、改一改门、确认→手账、nextOptions、n5 变体硬验收、outbox 守卫（模拟设备）、路牌 PNG、持久化、竞速、离线阅读器、导入去重、QR、移动四屏无溢出、console 零错误。
+  - `tests/revision.mjs` **PASS**：旧进度保留、对话金句、PNG、落脚不确定循环、参与者来源、实时速度布局、错猜门、双人揭示、双标注录音、记忆持久、移动溢出。
+  - `tests/offline-loop.mjs` **PASS**：离线线索确认、同伴归属、本地下一轮、任务持久、记录导出（严格 offline:true 上下文）。
+  - `tests/motion-browser.mjs` **PASS**（附加）：4 导航、书本直比、点按估算＋感受＋记忆、实时遥测命令、过期停止、移动适配、语音文字回退、落脚循环（硬件遥测为模拟）。
+  - 测试适配：内联共读带来重名按钮→选择器作用域 .story-panel；地图 g 包围盒中心被标签拉偏→点旗标圆形热区；motion-browser 旧 v1 key→v2。
+- npm test **50/50**；vite build exit 0。
+
+结论：**B1 固件竖版＋地图交互已烧录真机（文字页/ROTATE/存储保留实证）；B3 单入口 Demo 真浏览器全量通过。地图页真机端到端仍 gated 在家庭确认 3 段录音（B4）。模拟通过≠真机通过。**
