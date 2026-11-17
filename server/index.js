@@ -26,7 +26,7 @@ app.post('/api/story',async(req,res)=>{
  if(feedback){
   const q=queues.get(String(feedback.code));const a=q?.audio?.get(String(feedback.eventId));
   if(!a||a.status!=='confirmed')return res.status(400).json({error:'板子上的录音还没有被孩子确认。先在大人帮助下补文字、孩子按中键确认，再迭代下一旗标。'});
-  signals=feedbackSignals(q.records,String(feedback.eventId));
+  signals={...feedbackSignals(q.records,String(feedback.eventId)),opened:(q.pack.flags||[]).filter(f=>f.opened).map(f=>f.id)};
  }
  const fallback=()=>res.json(nodeStory(THEME,node,guess,quote,signals));
  if(!process.env.AI_GATEWAY_API_KEY||!process.env.AI_GATEWAY_BASE_URL)return fallback();
@@ -50,7 +50,7 @@ app.post('/api/story',async(req,res)=>{
   const ranked=interestRank(node,signals);
   let nextOptions=Array.isArray(parsed.nextOptions)?parsed.nextOptions.filter(o=>o&&linkIds.includes(o.to)&&typeof o.label==='string'&&typeof o.why==='string').slice(0,3):[];
   nextOptions.sort((a,b)=>ranked.findIndex(r=>r.to===a.to)-ranked.findIndex(r=>r.to===b.to));
-  if(nextOptions.length<2){const have=new Set(nextOptions.map(o=>o.to));for(const r of ranked){if(nextOptions.length>=3)break;if(!have.has(r.to)){nextOptions.push(r);have.add(r.to);}}}
+  if(nextOptions.length<2){const have=new Set(nextOptions.map(o=>o.to));for(const opt of ranked){if(nextOptions.length>=3)break;if(!have.has(opt.to)){nextOptions.push(opt);have.add(opt.to);}}}
   return res.json({mode:'ai',story:parsed.story,journalLine:parsed.journalLine,followup:parsed.followup,nextOptions,sourceIds:[...new Set([...node.sources,node.guess?.revealSource].filter(Boolean))]});
  }catch{return fallback();}
 });

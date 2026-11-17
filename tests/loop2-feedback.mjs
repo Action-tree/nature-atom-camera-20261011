@@ -32,4 +32,15 @@ assert.equal(plain.nextOptions[0].to,'n10','baseline keeps links order');
 const fed=await post('/api/story',{themeId:'arctic-tern',nodeId:'n9',guess:'S 形弯线',quote:'风从哪边来',feedback:{code,eventId}}).then(j);
 assert.equal(fed.nextOptions[0].to,'n19','confirmed feedback reorders next flag deterministically');
 assert.ok(fed.nextOptions.every(o=>nodeById('n9').links.some(l=>l.to===o.to)),'never invents targets');
-console.log('PASS: loop-2 software leg over real HTTP (simulated queue) — upload→needs_transcript→400, adult transcript→review→400, child confirm→confirmed, feedback deterministically reorders n10→n19, links-only.');
+// 6) opened-novelty 真接线：n15 三链接同为 island 系（landing+3 平手）；pack.flags 标 n11 已打开
+//    → n11 减 1 落到末位、n16 居首（若 opened 未接线则平手按原序 n11 仍居首）。
+const pack2=storyPack(nodeById('n15'),{city:'模拟'},['n11']);
+const q2=await post('/api/device/queue',{pack:pack2}).then(j);const code2=q2.code,ev2='sim-loop2-b';
+await fetch(base+`/api/device/${code2}/audio/${ev2}`,{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav()});
+await post(`/api/device/${code2}/audio/${ev2}/transcript`,{text:'先看看'});
+await post(`/api/device/${code2}/observations`,{taskId:pack2.id,eventId:ev2,quote:'先看看',clue:'landing',confirmed:true});
+const plain2=await post('/api/story',{themeId:'arctic-tern',nodeId:'n15',guess:'太远，逃不掉',quote:'先看看'}).then(j);
+assert.equal(plain2.nextOptions[0].to,'n11','baseline tie keeps n11 first');
+const fed2=await post('/api/story',{themeId:'arctic-tern',nodeId:'n15',guess:'太远，逃不掉',quote:'先看看',feedback:{code:code2,eventId:ev2}}).then(j);
+assert.equal(fed2.nextOptions[0].to,'n16','opened-novelty wired from pack.flags reorders n11→n16');
+console.log('PASS: loop-2 software leg over real HTTP (simulated queue) — upload→needs_transcript→400, adult transcript→review→400, child confirm→confirmed, feedback deterministically reorders n10→n19 (clue affinity) and n11→n16 (opened novelty from pack.flags), links-only.');

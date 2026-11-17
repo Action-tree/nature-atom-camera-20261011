@@ -31,13 +31,13 @@ export function loadState(){
 export function pickVariant(node,quote){const q=String(quote||'');return (node.variants||[]).find(v=>(v.when.quoteIncludes&&q.includes(v.when.quoteIncludes))||(v.when.optionIncludes&&q.includes(v.when.optionIncludes)));}
 export function nodeView(node,quote){const v=pickVariant(node,quote);return {...node,loop:v?.loop||node.loop,fact:v?.factExtra?node.fact+' '+v.factExtra:node.fact,variantApplied:!!v};}
 // loop-2 确定性兴趣规则：只排序 node.links，绝不发明目标。clue→motif 亲和＋原话关键词与目标文本重叠＋opened 新颖。
-const CLUE_MOTIF={sound:['flock-vs-v'],flight:['wing-tail','flock-vs-v','s-route','trade-wind-sail'],landing:['stopover-clock','island','kujataa'],food:['plunge-dive','krill-web','upwelling','ballast-ship'],none:['field-note','sargasso-mat','st-helena'],change:['plumage-cap','two-summers','cape-verde-split']};
+const CLUE_MOTIF={sound:['flock-vs-v'],flight:['wing-tail','flock-vs-v','s-route','trade-wind-sail'],landing:['stopover-clock','kujataa','lighthouse-fog','st-helena','ascension-turtle','crusoe-island'],food:['plunge-dive','krill-web','upwelling','ballast-ship'],none:['field-note','sargasso-mat','st-helena'],change:['plumage-cap','two-summers','cape-verde-split']};
 const INTEREST_KEYWORDS=['风','鱼','吃','食物','歇','停','岛','翅膀','飞','声','叫','听','变','季节','磷虾','垃圾','休息','船','雾','冰'];
 export function interestRank(node,{opened=[],clue='',quote=''}={}){
  const q=String(quote||'');const motifs=CLUE_MOTIF[clue]||[];const visited=new Set(opened);
  return node.links.map((l,i)=>{const t=nodeById(l.to);let s=0;
   if(t){if(motifs.includes(t.art))s+=3;const text=`${t.title}${t.guide}${t.fact}${t.loop||''}`;for(const kw of INTEREST_KEYWORDS)if(q.includes(kw)&&text.includes(kw))s+=2;if(visited.has(l.to))s-=1;}
-  return {l,i,s};}).sort((a,b)=>b.s-a.s||a.i-b.i).map(({l})=>({to:l.to,label:nodeById(l.to).title,why:l.why}));
+  return {l,t,i,s};}).sort((a,b)=>b.s-a.s||a.i-b.i).map(({l,t})=>({to:l.to,label:t.title,why:l.why}));
 }
 export function feedbackSignals(records=[],eventId=''){const r=(records||[]).find(x=>x&&x.eventId===eventId);return {clue:r?.clue||'',quote:r?.quote||''};}
 export function nodeStory(theme,node,guess,quote,signals={}){
