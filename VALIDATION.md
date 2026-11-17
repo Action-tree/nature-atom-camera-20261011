@@ -165,3 +165,33 @@ esptool 所示 `arduino-lib-builder` 与 2025 时间来自预编译 SDK 描述�
 - 顺带修过时文案：Outdoor.jsx 设备凭证说明「服务重启会清除」→「已落盘，服务重启不丢失」（与 queueStore 持久化一致）。
 - 回归：npm test 22 pass / 0 fail；build ✓。
 - 结论：⑤→⑥ 的**网页＋服务端**腿已真浏览器贯通；真板上仅剩「孩子物理按中键确认」这一家庭动作未实证（红线不可代劳）。模拟通过≠真机通过，真板 ⑤⑥ 仍待家庭操作补记。
+
+## 故事链引擎 L1 验证（2026-11-17 夜，T1–T11）
+范围：Journey 重构为故事链单入口＋21 节点主题（北极燕鸥两个夏天）＋18 旗标全局地图（含鲁滨逊岛 offRoute 诚实标注）＋/api/story 接地创作端点＋v1→v2 迁移＋手账记忆。固件零改动（`git diff b15f1f3..HEAD -- firmware/` 为空）。
+
+### 自动化证据
+- `npm test`：**45 pass / 0 fail**（node --test tests/*.test.js，含 storyEngine 纯函数、迁移去重、memory 五路牌、outdoor 回归）。
+- `npm run build`：exit 0。
+- 协议脚本四连跑全 PASS：`tests/story-api.mjs`（guess 校验/feedback 门/无 key 回退/nextOptions 过滤补齐/限流）、`tests/story-device.mjs`、`tests/device.mjs`、`tests/live-device.mjs`（均用一次性模拟队列，不碰真板）。
+- `/api/health`：mode `story-chain-v1`，aiConfigured:false（未配 key，全部走本地知识卡回退，原话不出本机）。
+
+### 真浏览器实证（browser-use in-app 浏览器＋真服务）
+- 全局地图：**18 旗标＋3 图例**；鲁滨逊岛 cx≈156.2 落在太平洋、52×52 虚线框＋「另一片海·太平洋」诚实标注（不在燕鸥航线上，不冒充沿途）。
+- n0 数字猜想：输入 5000→揭示 70,900 km→「改一改」保留原输入→确认入 journal。
+- n1 选择猜想：13,560 选项揭示正确。
+- n5 变体硬验收：quote 含「风」→variant 命中，故事出现顺风/逆风内容（pickVariant 生效）。
+- 持久化：journal 3 条原话逐字保留；`nature-atom-tern-v2` opened=['n0','n1','n5']；重载后状态完整。
+- 手账屏（Badge）：3 条 conversation＋「手账：」行＋金句星选；console 无 error。
+- 截图存 `/Users/gaomai/tmp/verification/`：story-desktop-home.png、story-n5-screen.png、story-journal-screen.png。
+- 离线阅读器（file:// 自包含页，无任何外部请求，等效离线；browser-use 无法强制 offline:true，严格断言待 offline-loop.mjs 补跑）：clue 未选→「请选择」门；小队友＋landing→已保存 1 条；下一轮问题「落脚前后，翅膀或尾巴有什么变化？」；重载持久 ✓。
+- 测试前后完整备份/恢复浏览器 localStorage（含真板配对凭证），恢复后 journal=0 验证，未污染家庭数据。
+
+### 未跑项（诚实标注）
+- `tests/browser.mjs`、`tests/revision.mjs`、`tests/offline-loop.mjs` 首跑报 **Executable doesn't exist**：Playwright chromium headless shell 下载中（~15KB/s，磁盘紧 836Mi）。按计划预案改用上述 browser-use 等效实证；**移动四屏溢出检查、路牌 PNG 导出、QR 码、browser.mjs 全量断言待 chromium 下完后补跑**。
+- 真板 ④原话确认、⑤⑥端到端仍 gated 在家庭物理动作（见下）。
+
+### 真板队列 TTL 事故与恢复（红线记录）
+- 事故：server/device.js cleanup() 按 expiresAt（6h TTL）清理队列，真板队列曾过期被清，板子 fetchTask 404。
+- 恢复：按本文档 line 141 配方重建同 code 条目（taskPack('上海','park') 强制 id=c379cd81-fec3-4b6a-bc15-a4fc3bc36398，acknowledged:true）→板子 GET /audio/:id 404 自动重置 recorded 重传，**3 段录音从板子 flash 完整回到队列**。板子 flash 是录音最终真相源（WAV 只在 confirmed 后删）。
+- 本轮红线 curl 核查（只读 GET status）：acknowledged:true、records:0、taskId c379cd81…、audio 3 条全 needs_transcript（542ce3422ce04e3b-54860／85e62914f05aba22-6217705／85e62914f05aba22-6249190）、motion idle。**未 repack、未发任何写请求，真板队列完好**。
+- ⚠️ 再过期风险：当前 expiresAt=2026-11-17T19:09:58.951Z（本地 **11-18 03:09**）。若届时家庭未完成确认，队列会再次被 TTL 清掉；录音仍在板子 flash，可按上述配方再次恢复，不丢数据。建议家庭在 03:09 前完成「大人网页补文字→孩子板子按中键确认」，或接受夜间再恢复一次。
