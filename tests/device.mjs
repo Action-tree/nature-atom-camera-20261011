@@ -10,5 +10,5 @@ const event={taskId:pack.id,eventId:'device-event-1',quote:'没遇见鸟，但�
 const first=await(await post(`/api/device/${code}/observations`,event)).json();const repeat=await(await post(`/api/device/${code}/observations`,event)).json();assert.equal(first.id,repeat.id);assert.equal(repeat.duplicate,true);
 const status=await(await fetch(base+`/api/device/${code}/status`)).json();assert.equal(status.records.length,1);assert.equal(status.acknowledged,true);
 assert.equal((await fetch(base+'/api/device/not-a-code/task')).status,404);
-assert.equal((await post('/api/echo',{index:99,quote:'test'})).status,400);
+assert.equal((await post('/api/echo',{index:99,quote:'test'})).status,404);
 console.log('PASS: task queue, download, task-id validation, ACK, observation upload, retry deduplication, sync, unknown capability, API validation. Hardware transport simulated; not a physical ESP32 test.');

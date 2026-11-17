@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+const base=process.env.TEST_BASE||'http://127.0.0.1:5173';
+const post=(b)=>fetch(base+'/api/story',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>({status:r.status,body:await r.json().catch(()=>null)}));
+let r=await post({themeId:'nope',nodeId:'n0',guess:1});assert.equal(r.status,400);
+r=await post({themeId:'arctic-tern',nodeId:'zz',guess:1});assert.equal(r.status,400);
+r=await post({themeId:'arctic-tern',nodeId:'n0',guess:'不是数字'});assert.equal(r.status,400);
+r=await post({themeId:'arctic-tern',nodeId:'n5',guess:'乱选'});assert.equal(r.status,400);
+r=await post({themeId:'arctic-tern',nodeId:'n0',guess:5000,quote:'字'.repeat(301)});assert.equal(r.status,400);
+r=await post({themeId:'arctic-tern',nodeId:'n0',guess:5000,quote:'我猜五千公里'});assert.equal(r.status,200);
+assert.ok(['ai','knowledge_card'].includes(r.body.mode));assert.ok(r.body.story.length<=220);assert.ok(r.body.journalLine.length<=40);assert.ok(r.body.followup.length<=100);assert.ok(r.body.nextOptions.length>=2&&r.body.nextOptions.length<=3);
+r=await post({themeId:'arctic-tern',nodeId:'n12',quote:'这次先听故事'});assert.equal(r.status,200);
+r=await post({themeId:'arctic-tern',nodeId:'n5',guess:'先多看一眼',feedback:{code:'no-such-code',eventId:'x'}});assert.equal(r.status,400);
+const health=await fetch(base+'/api/health').then(x=>x.json());assert.equal(health.mode,'story-chain-v1');
+const gone=await fetch(base+'/api/echo',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(gone.status,404);
+console.log('PASS: /api/story validation, grounded fallback, feedback gate, /api/echo removed.');
