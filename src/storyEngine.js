@@ -15,7 +15,8 @@ export function validState(s){
 }
 export function migrateLegacy(old){
  if(old?.version!==1||!Array.isArray(old.records))return null;
- const journal=old.records.filter(r=>LEGACY_MAP[r.stopId]&&typeof r.quote==='string'&&r.quote.trim()).map(r=>({nodeId:LEGACY_MAP[r.stopId],guess:null,revealSeen:true,quote:r.quote.trim().slice(0,300),story:String(r.echo||'').slice(0,220),journalLine:'',followup:'',mode:r.mode==='ai'?'ai':'knowledge_card',legacy:true,confirmed:true,at:r.at||new Date().toISOString()}));
+ const seen=new Set();
+ const journal=old.records.filter(r=>LEGACY_MAP[r.stopId]&&typeof r.quote==='string'&&r.quote.trim()&&!seen.has(LEGACY_MAP[r.stopId])&&(seen.add(LEGACY_MAP[r.stopId]),true)).map(r=>({nodeId:LEGACY_MAP[r.stopId],guess:null,revealSeen:true,quote:r.quote.trim().slice(0,300),story:String(r.echo||'').slice(0,220),journalLine:'',followup:'',mode:r.mode==='ai'?'ai':'knowledge_card',legacy:true,confirmed:true,at:r.at||new Date().toISOString()}));
  if(!journal.length)return null;
  const ids=journal.map(e=>e.nodeId);
  return {...initialState(),journal,chain:{current:ids.at(-1),opened:[...new Set(ids)],path:ids},outdoor:Array.isArray(old.outdoor)?old.outdoor:[],activities:Array.isArray(old.activities)?old.activities:[],golden:old.golden||{},badgeNames:old.badgeNames||{},activeBadge:old.activeBadge||'journey',nextQuestion:old.nextQuestion||'',name:old.name||'',createdAt:old.createdAt||new Date().toISOString()};
