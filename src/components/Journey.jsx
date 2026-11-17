@@ -27,7 +27,7 @@ export default function Journey({state,setState,onBadge,onSources}){
   }catch{setReply({...nodeStory(THEME,node,guess,text),quote:text});}
   finally{setBusy(false);}
  }
- function confirm(){setState(confirmEntry(state,node.id,guess,reply.quote,reply));}
+ function confirm(){setState(s=>confirmEntry(s,node.id,guess,reply.quote,reply));}
  async function syncBoard(){
   setBoardMsg('');const pack=storyPack(node,{city:'故事链'});
   try{
