@@ -260,3 +260,12 @@ esptool 所示 `arduino-lib-builder` 与 2025 时间来自预编译 SDK 描述�
 **TTL 恢复预案**：真实队列 expiresAt=1794942598951（本地 2026-11-18 03:09）。若试机前过期：taskPack('上海','park') 强制 id=c379cd81-fec3-4b6a-bc15-a4fc3bc36398 ＋ acknowledged:true 重建 queues.json（先导出备份），板子 GET /audio 404 自动重传 3 段录音。恢复操作须透明汇报。
 
 **诚实边界**：地图/旗标页 e-ink 真机渲染尚未目视验证（gated 第 1 步）；竖版文字页/ROTATE/存储保留已真机实证。模拟通过≠真机通过。
+
+## 分支决策＋真机排版统一（2026-11-17 夜，commit 见下）
+
+- **分支决策（用户）**：选 3 保留 story-chain 现状；等家庭确认 3 段录音、B4 真机试机通过后再合并 main。不 merge、不清理。
+- **阅读页排版真机确认**：用户回拍照片确认 c301dfe 生效——全角／页眉、汉字 2px 字距、全角标点、页脚与分隔线/底框无压线。
+- **地图/旗标页排版统一（续 c301dfe）**：renderMap/renderFlag wrap 加 ls 参数＋全角标点归一；阅读区（map title、flag guide/fact/journal/prompt/reveal/options/next）ls=2，单行区（map note、各页脚提示）ls=0 保宽度；kicker 与选项前缀的不可见「·」(U+00B7 不在字库) 替换为「-」；offRoute 旗标 map note 改显示逗号后的安全子句（n18 原 20 字超单行→「不在本局大西洋航迹」9 字）。
+- **宽度契约实证**：node 模拟 wrap（CJK16/全角标点16/ASCII8/·0＋ls）对 18 旗标全部区域（map title/note、guide/fact/journal/prompt/options/unit/reveal/journal3/next）行数≤容量 → **ALL REGIONS FIT**，无新增截断。
+- 编译修复：Arduino String.replace 返回 void→改临时 String 两步。pio run -t upload SUCCESS（0x10000 Hash verified）；EXPORT_TASK 3653 字节响应；红线 ack:true、records:0、3×needs_transcript 完好；npm test 50/50。
+- 诚实边界：地图/旗标页新排版尚未真机目视（gated B4 repack）；以宽度模拟＋编译覆盖。阅读页已真机目视确认。

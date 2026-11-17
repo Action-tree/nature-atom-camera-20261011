@@ -65,26 +65,26 @@ static void renderMap(Paper& paper,U8G2_FOR_ADAFRUIT_GFX& font,int sel,JsonDocum
  paper.canvas.fillRect(0,0,480,44,1);font.setCursor(6,20);font.print("燕鸥的2个夏天 · 70,900 km");
  paper.canvas.fillRect(0,560,480,240,1);paper.canvas.drawFastHLine(0,560,480,0);
  JsonObject fl=flags[sel];
- auto wrap=[&](const char* text,int y,int end){int x=14;const char* p=text;while(*p&&y<=end){int nn=(*p&0x80)==0?1:(*p&0xE0)==0xC0?2:(*p&0xF0)==0xE0?3:4;if(strlen(p)<size_t(nn))break;char ch[5]={};for(int j=0;j<nn&&p[j];j++)ch[j]=p[j];int w=font.getUTF8Width(ch);if(*p=='\n'||x+w>226){x=14;y+=22;if(*p=='\n'){p++;continue;}}if(y>end)break;font.setCursor(x,y);font.print(ch);x+=w;p+=nn;}return *p!=0;};
- font.setCursor(14,292);font.print(fl["kicker"].as<String>());font.setCursor(176,292);font.print(String(sel+1)+" / "+String(n));
- wrap(fl["title"].as<String>().c_str(),316,338);
- if(fl["note"].is<String>())wrap(fl["note"].as<String>().c_str(),352,372);
+ auto wrap=[&](const char* text,int y,int end,int ls=0){int x=14;const char* p=text;while(*p&&y<=end){int nn=(*p&0x80)==0?1:(*p&0xE0)==0xC0?2:(*p&0xF0)==0xE0?3:4;if(strlen(p)<size_t(nn))break;char ch[5]={};for(int j=0;j<nn&&p[j];j++)ch[j]=p[j];int w=font.getUTF8Width(ch);if(nn==3){unsigned cp=((unsigned)(p[0]&0x0F)<<12)|((p[1]&0x3F)<<6)|(p[2]&0x3F);if((cp>=0x3000&&cp<=0x303F)||(cp>=0xFF00&&cp<=0xFFEF))w=16;}if(*p=='\n'||x+w+ls>226){x=14;y+=22;if(*p=='\n'){p++;continue;}}if(y>end)break;font.setCursor(x,y);font.print(ch);x+=w+ls;p+=nn;}return *p!=0;};
+ font.setCursor(14,292);{String k=fl["kicker"].as<String>();k.replace("·","-");font.print(k);}font.setCursor(176,292);font.print(String(sel+1)+" / "+String(n));
+ wrap(fl["title"].as<String>().c_str(),316,338,2);
+ if(fl["note"].is<String>()){String note=fl["note"].as<String>();if(fl["offRoute"]|false){int c=note.lastIndexOf("，");if(c>0)note=note.substring(c+3);}wrap(note.c_str(),352,372);}
  wrap("上下选旗 中键打开 BOOT录音",386,396);
 }
 static void renderFlag(Paper& paper,U8G2_FOR_ADAFRUIT_GFX& font,int idx,JsonDocument& doc){
  JsonArray flags=doc["flags"].as<JsonArray>();int n=flags.size();if(!n)return;int sel=idx/4,page=idx%4;if(sel<0||sel>=n)sel=0;
  JsonObject fl=flags[sel];JsonVariant g=fl["guess"];
- auto wrap=[&](const char* text,int y,int end){int x=14;const char* p=text;while(*p&&y<=end){int nn=(*p&0x80)==0?1:(*p&0xE0)==0xC0?2:(*p&0xF0)==0xE0?3:4;if(strlen(p)<size_t(nn))break;char ch[5]={};for(int j=0;j<nn&&p[j];j++)ch[j]=p[j];int w=font.getUTF8Width(ch);if(*p=='\n'||x+w>226){x=14;y+=22;if(*p=='\n'){p++;continue;}}if(y>end)break;font.setCursor(x,y);font.print(ch);x+=w;p+=nn;}return *p!=0;};
- paper.drawRoundRect(2,2,236,396,8,0);font.setCursor(14,22);font.print(fl["kicker"].as<String>());font.setCursor(14,46);font.print(fl["title"].as<String>());paper.drawFastHLine(14,56,212,0);
- if(page==0){motifIcon(paper,fl["motif"].as<String>(),120,95);wrap(fl["guide"].as<String>().c_str(),150,220);wrap(fl["fact"].as<String>().c_str(),240,330);wrap("中键下一页 BOOT录猜想",386,396);}
- else if(page==1){wrap(fl["fact"].as<String>().c_str(),90,180);wrap(fl["journal"].as<String>().c_str(),200,260);wrap("中键下一页 看猜想",386,396);}
- else if(page==2){wrap(g.is<JsonObject>()?g["prompt"].as<String>().c_str():"这一站没有猜想：BOOT 录你想带出门的问题。",90,150);
+ auto wrap=[&](const char* text,int y,int end,int ls=0){int x=14;const char* p=text;while(*p&&y<=end){int nn=(*p&0x80)==0?1:(*p&0xE0)==0xC0?2:(*p&0xF0)==0xE0?3:4;if(strlen(p)<size_t(nn))break;char ch[5]={};for(int j=0;j<nn&&p[j];j++)ch[j]=p[j];int w=font.getUTF8Width(ch);if(nn==3){unsigned cp=((unsigned)(p[0]&0x0F)<<12)|((p[1]&0x3F)<<6)|(p[2]&0x3F);if((cp>=0x3000&&cp<=0x303F)||(cp>=0xFF00&&cp<=0xFFEF))w=16;}if(*p=='\n'||x+w+ls>226){x=14;y+=22;if(*p=='\n'){p++;continue;}}if(y>end)break;font.setCursor(x,y);font.print(ch);x+=w+ls;p+=nn;}return *p!=0;};
+ paper.drawRoundRect(2,2,236,396,8,0);font.setCursor(14,22);{String k=fl["kicker"].as<String>();k.replace("·","-");font.print(k);}font.setCursor(14,46);font.print(fl["title"].as<String>());paper.drawFastHLine(14,56,212,0);
+ if(page==0){motifIcon(paper,fl["motif"].as<String>(),120,95);wrap(fl["guide"].as<String>().c_str(),150,220,2);wrap(fl["fact"].as<String>().c_str(),240,330,2);wrap("中键下一页 BOOT录猜想",386,396);}
+ else if(page==1){wrap(fl["fact"].as<String>().c_str(),90,180,2);wrap(fl["journal"].as<String>().c_str(),200,260,2);wrap("中键下一页 看猜想",386,396);}
+ else if(page==2){wrap(g.is<JsonObject>()?g["prompt"].as<String>().c_str():"这一站没有猜想：BOOT 录你想带出门的问题。",90,150,2);
   if(g.is<JsonObject>()){String kind=g["kind"].as<String>();
-   if(kind=="choice"){int y=180;for(JsonVariant o:g["options"].as<JsonArray>()){wrap(String("· "+o.as<String>()).c_str(),y,y+22);y+=30;}}
-   else if(kind=="number")wrap(String("单位："+g["unit"].as<String>()+"。BOOT 录下你猜的数字。").c_str(),180,240);
-   else wrap("直线，还是 S 形弯线？BOOT 录下你的理由。",180,240);}
+   if(kind=="choice"){int y=180;for(JsonVariant o:g["options"].as<JsonArray>()){wrap(String("- "+o.as<String>()).c_str(),y,y+22,2);y+=30;}}
+   else if(kind=="number")wrap(String("单位："+g["unit"].as<String>()+"。BOOT 录下你猜的数字。").c_str(),180,240,2);
+   else wrap("直线，还是 S 形弯线？BOOT 录下你的理由。",180,240,2);}
   wrap("BOOT录猜想 中键看揭示",386,396);}
- else{wrap(g.is<JsonObject>()?g["reveal"].as<String>().c_str():"把问题带出门，就是这一站的收获。",90,220);wrap(String("手账："+fl["journal"].as<String>()).c_str(),240,300);if(fl["next"].is<String>()&&fl["next"].as<String>().length())wrap(String("下一旗标："+fl["next"].as<String>()).c_str(),320,342);wrap("中键回地图",386,396);}
+ else{wrap(g.is<JsonObject>()?g["reveal"].as<String>().c_str():"把问题带出门，就是这一站的收获。",90,220,2);wrap(String("手账："+fl["journal"].as<String>()).c_str(),240,300,2);if(fl["next"].is<String>()&&fl["next"].as<String>().length())wrap(String("下一旗标："+fl["next"].as<String>()).c_str(),320,342,2);wrap("中键回地图",386,396);}
 }
 static void displayTask(void*){
  Paper paper;gPaper=&paper;U8G2_FOR_ADAFRUIT_GFX font;font.begin(paper);font.setFont(u8g2_font_wqy16_t_gb2312);font.setForegroundColor(0);font.setBackgroundColor(1);
