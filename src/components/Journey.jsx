@@ -1,29 +1,82 @@
 import React,{useState,useEffect} from 'react';
-import {ArrowRight,Feather,BookOpen,Check,ChevronDown,Send,RotateCcw} from 'lucide-react';
-import {STOPS} from '../content.js';
-import {confirmRecord,journeyStop,cardReply} from '../logic.js';
+import {ArrowRight,Feather,BookOpen,Check,ChevronDown,Send,RotateCcw,Monitor,Download} from 'lucide-react';
+import {THEME,nodeById,nodeView,nodeStory,confirmEntry,openNode,storyPack} from '../storyEngine.js';
+import {downloadFile} from '../logic.js';
+import {offlineReader} from '../reader.js';
+import {pairedDevice,pairDevice,repackDevice,deviceStatus} from '../deviceClient.js';
 import VoiceInput from './VoiceInput.jsx';
 import RouteMap from './RouteMap.jsx';
+import NodeArt from './NodeArt.jsx';
 export default function Journey({state,setState,onBadge,onSources}){
- const [view,setView]=useState(Math.min(state.records.length,4));const [quote,setQuote]=useState('');const [echo,setEcho]=useState(null);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [detail,setDetail]=useState(false);
- const stop=journeyStop(state,view);const saved=state.records[view];const previous=state.records[view-1];
- useEffect(()=>{setQuote('');setEcho(null);setError('');setDetail(false);},[view]);
- async function listen(){if(quote.trim().length<2){setError('写两个字以上，或选一个你喜欢的想法。');return;}setBusy(true);setError('');try{const r=await fetch('/api/echo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:view,quote:quote.trim()}),signal:AbortSignal.timeout(22000)});const data=await r.json();if(data.error==='model_access_denied'){setError(data.message);return;}if(!r.ok)throw Error();setEcho({...data,quote:quote.trim()});}catch{setEcho({...cardReply(view,quote.trim()),quote:quote.trim()});}finally{setBusy(false);}}
- function confirm(){const next=confirmRecord(state,view,echo.quote,echo.echo,echo.mode);setState(next);if(view===4)onBadge();else setView(view+1);}
- return <><section className="journey-heading"><div><div className="eyebrow"><span/>每日观鸟 · 第一封迁徙手记</div><h1>跟着一只燕鸥，<br/><em>去遇见两个夏天。</em></h1><p>用一个问题出发，把自己的发现刻成路牌。</p></div><div className="journey-count"><span>你的远行手记</span><strong>{String(state.records.length).padStart(2,'0')}<i>/ 05</i></strong><span>不赶路，每一站都可以停一停。</span></div></section>
- <section className="journey-grid"><RouteMap active={view} completed={state.records.length} onSelect={i=>{if(!busy&&i<=state.records.length)setView(i);}}/>
- <div className="journal-panel"><div className="chapter-nav">{STOPS.map((s,i)=><button key={s.id} disabled={i>state.records.length||busy} onClick={()=>setView(i)} className={view===i?'active':''} aria-label={`第${i+1}站 ${s.short}`} aria-current={view===i?'step':undefined}>{i<state.records.length?<Check size={14}/>:s.num}</button>)}<span>第 {view+1} 站 / 共 5 站</span></div>
- <article className="field-card"><div className="field-meta"><span>{stop.place}</span><span>{stop.season}</span></div><h2>{stop.title}</h2><p className="fact-text">{stop.fact}</p>
- <button className="text-button" onClick={()=>setDetail(!detail)} aria-expanded={detail}><BookOpen size={14}/>翻开这一站的故事<ChevronDown size={14}/></button>
- {detail&&<div className="story-detail"><p>{stop.detail}</p><h4>{stop.humanTitle}</h4><p>{stop.human}</p><button className="text-button" onClick={()=>onSources(stop.sources)}>查看资料来源</button></div>}
+ const node=nodeById(state.chain.current)||nodeById(THEME.entry);
+ const [guess,setGuess]=useState(null);const [quote,setQuote]=useState('');const [reply,setReply]=useState(null);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [detail,setDetail]=useState(false);const [boardMsg,setBoardMsg]=useState('');
+ const saved=state.journal.find(e=>e.nodeId===node.id);
+ const view=nodeView(node,quote||saved?.quote||'');
+ useEffect(()=>{setGuess(null);setQuote('');setReply(null);setError('');setDetail(false);setBoardMsg('');},[node.id]);
+ function select(id){if(!busy)setState(s=>openNode(s,id));}
+ async function listen(){
+  const text=(quote.trim()||String(guess??'')).slice(0,300);
+  if(text.length<2){setError('选一个猜想，或写两个字以上。');return;}
+  setBusy(true);setError('');
+  try{
+   const r=await fetch('/api/story',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({themeId:THEME.id,nodeId:node.id,guess,quote:text}),signal:AbortSignal.timeout(22000)});
+   const data=await r.json();
+   if(data.error==='model_access_denied'){setError(data.message);setReply({...nodeStory(THEME,node,guess,text),quote:text});return;}
+   if(!r.ok)throw Error();
+   setReply({...data,quote:text});
+  }catch{setReply({...nodeStory(THEME,node,guess,text),quote:text});}
+  finally{setBusy(false);}
+ }
+ function confirm(){setState(confirmEntry(state,node.id,guess,reply.quote,reply));}
+ async function syncBoard(){
+  setBoardMsg('');const pack=storyPack(node,{city:'故事链'});
+  try{
+   const existing=pairedDevice();
+   if(existing){
+    const st=await deviceStatus(existing.code);
+    if((st.audio||[]).some(a=>a.status!=='confirmed')){setBoardMsg('板子上还有未确认的录音。先请大人补文字、孩子按中键确认，再同步新旗标。');return;}
+    await repackDevice(existing.code,pack);
+    setBoardMsg('新旗标已装入板子队列。板子 MENU→read 或上下键翻三页；尚未真机确认。');
+   }else{await pairDevice(pack);setBoardMsg('已生成领取凭证，去「户外走起」连接板子。');}
+  }catch{setBoardMsg('设备队列暂不可用，可以先下载任务包。');}
+ }
+ const reveal=node.guess?(node.guess.kind==='number'?`${node.guess.reveal.value} ${node.guess.unit}。${node.guess.reveal.note||''}`:node.guess.reveal):null;
+ const nextOptions=reply?.nextOptions||node.links.slice(0,3).map(l=>({to:l.to,label:nodeById(l.to).title,why:l.why}));
+ return <>
+ <section className="journey-heading"><div><div className="eyebrow"><span/>故事链 · {THEME.title}</div><h1>一张航迹图，<br/><em>21 面等你打开的旗标。</em></h1><p>点一面旗标，猜一猜，再让回音石把下一段故事写进手账。</p></div><div className="journey-count"><span>已打开旗标</span><strong>{String(state.chain.opened.length).padStart(2,'0')}<i>/ {THEME.nodes.length}</i></strong><span>不赶路，每一面都可以停一停。</span></div></section>
+ <section className="journey-grid">
+ <RouteMap theme={THEME} current={node.id} opened={state.chain.opened} onSelect={select}/>
+ <div className="journal-panel story-panel">
+ <article className="field-card">
+  <NodeArt id={node.art}/>
+  <div className="field-meta"><span>{view.kicker}</span>{node.flag?.note&&<span>{node.flag.note}</span>}</div>
+  <h2>{view.title}</h2>
+  <p className="guide-text">{view.guide}</p>
+  <p className="fact-text">{view.fact}</p>
+  <button className="text-button" onClick={()=>setDetail(!detail)} aria-expanded={detail}><BookOpen size={14}/>翻开这一站的故事<ChevronDown size={14}/></button>
+  {detail&&<div className="story-detail"><p>{node.detail}</p>{node.human&&<><h4>沿途的人与船</h4><p>{node.human}</p></>}<p>{view.loop}</p><p className="fine-print">{node.anchor}</p><p className="fine-print">{node.safety}</p><button className="text-button" onClick={()=>onSources(node.sources)}>查看资料来源</button></div>}
  </article>
- {saved?<div className="saved-note"><span className="eyebrow">这一站，你留下了</span><blockquote>“{saved.quote}”</blockquote><p>{saved.echo}</p><div className="stamp-label"><Check size={16}/>{stop.stamp}已刻下 · {saved.mode==='ai'?'AI 回音':'知识卡回音'}</div><button className="primary" onClick={()=>view===4?onBadge():setView(view+1)}>继续旅程<ArrowRight size={17}/></button></div>:<div className="question-card">
- {previous&&<div className="previous-note">上一站，你说：“{previous.quote.slice(0,42)}{previous.quote.length>42?'…':''}”</div>}
- <span className="eyebrow"><Feather size={14}/>留下你的{stop.stamp}</span><h3>{stop.prompt}</h3>
- {!echo?<><div className="choice-list">{stop.choices.map(c=><button key={c} className={quote===c?'selected':''} onClick={()=>{setQuote(c);setError('');}} disabled={busy}>{c}</button>)}</div>
- <VoiceInput key={stop.id} id="discovery" value={quote} onChange={setQuote} disabled={busy} placeholder={stop.hint} label="我的发现、想法或问题"/>
- <button className="primary full" onClick={listen} disabled={busy||quote.trim().length<2}>{busy?'回音石正在读你的话…':'让回音石听见'}{!busy&&<Send size={16}/>}</button></>:<div className="echo-note" aria-live="polite"><span className="mode-label">{echo.mode==='ai'?'AI 回音 · 依据本关知识卡':'知识卡回音'}</span><blockquote>“{echo.quote}”</blockquote><p>{echo.echo}</p>{echo.mode==='ai'&&<p className="followup">带着想一想：{echo.followup}</p>}<span className="confirm-caption">这句话和「{stop.stamp}」刻印，是你想留下的吗？</span><button className="primary full" onClick={confirm}>确认，{view===4?'生成我的路牌':'刻下发现并继续'}<ArrowRight size={16}/></button><button className="text-button" onClick={()=>setEcho(null)}><RotateCcw size={13}/>我想改一改</button></div>}
- {error&&<p className="error" role="alert">{error}</p>}
+ {saved?<div className="saved-note"><span className="eyebrow">这面旗标，你留下了</span><blockquote>“{saved.quote}”</blockquote><p>{saved.story}</p>{saved.journalLine&&<p className="journal-line">手账：{saved.journalLine}</p>}<div className="stamp-label"><Check size={16}/>{node.journal.stamp}已刻下 · {saved.mode==='ai'?'AI 回音':'知识卡回音'}</div>
+  <div className="next-options">{nextOptions.map(o=><button key={o.to} className="secondary" onClick={()=>select(o.to)}>{o.label}<span>{o.why}</span><ArrowRight size={14}/></button>)}</div>
+  <button className="primary" onClick={onBadge}>去看我的手账<ArrowRight size={17}/></button></div>
+ :<div className="question-card">
+  <span className="eyebrow"><Feather size={14}/>{node.guess?'先猜一猜':'这一站没有猜想'}</span>
+  {node.guess&&<div className="guess-controls">
+   <h3>{node.guess.prompt}</h3>
+   {node.guess.kind==='number'&&<label className="guess-number"><input type="number" inputMode="numeric" value={guess??''} onChange={e=>setGuess(e.target.value===''?null:Number(e.target.value))} disabled={busy||reply!=null}/><span>{node.guess.unit}</span></label>}
+   {node.guess.kind==='choice'&&<div className="choice-list">{node.guess.options.map(o=><button key={o} className={guess===o?'selected':''} onClick={()=>{setGuess(o);setError('');}} disabled={busy||reply!=null}>{o}</button>)}</div>}
+   {node.guess.kind==='path'&&<div className="choice-list">{['直线','S 形弯线'].map(o=><button key={o} className={guess===o?'selected':''} onClick={()=>{setGuess(o);setError('');}} disabled={busy||reply!=null}>{o}</button>)}</div>}
+   {guess!=null&&<div className="reveal-note" aria-live="polite"><strong>揭示</strong><p>{reveal}</p><button className="text-button" onClick={()=>onSources([node.guess.revealSource].filter(Boolean))}>来源</button></div>}
+  </div>}
+  {!reply?<><VoiceInput key={node.id} id="discovery" value={quote} onChange={setQuote} disabled={busy} placeholder="也可以写下你的想法、问题，或就留猜想本身。" label="我的猜想、想法或问题"/>
+   <button className="primary full" onClick={listen} disabled={busy||(quote.trim().length<2&&guess==null)}>{busy?'回音石正在读你的话…':'让回音石听见'}{!busy&&<Send size={16}/>}</button></>
+  :<div className="echo-note" aria-live="polite"><span className="mode-label">{reply.mode==='ai'?'AI 回音 · 依据本旗标知识卡':'知识卡回音'}</span><blockquote>“{reply.quote}”</blockquote><p>{reply.story}</p>{reply.journalLine&&<p className="journal-line">手账：{reply.journalLine}</p>}{reply.followup&&<p className="followup">带着想一想：{reply.followup}</p>}
+   <span className="confirm-caption">这句话和「{node.journal.stamp}」刻印，是你想留下的吗？</span>
+   <button className="primary full" onClick={confirm}>确认，刻进手账<ArrowRight size={16}/></button>
+   <button className="text-button" onClick={()=>setReply(null)}><RotateCcw size={13}/>我想改一改</button></div>}
+  {error&&<p className="error" role="alert">{error}</p>}
  </div>}
- <div className="panel-footnote">阅读与想象，也是一种出发。</div></div></section></>;
+ <div className="board-sync"><button className="secondary" onClick={syncBoard} disabled={busy}><Monitor size={15}/>把这面旗标装入板子</button><button className="secondary" onClick={()=>downloadFile('自然原子-故事链任务包.json',JSON.stringify(storyPack(node,{city:'故事链'}),null,2))}><Download size={15}/>下载任务包</button><button className="secondary" onClick={()=>downloadFile('自然原子-故事链阅读器.html',offlineReader(storyPack(node,{city:'故事链'})),'text/html;charset=utf-8')}><Download size={15}/>离线阅读器</button>{boardMsg&&<p className="status-message" role="status">{boardMsg}</p>}<p className="fine-print">板子上下键翻当前旗标三页；换旗标靠网页同步或 MENU→read。录音只作手账素材，不驱动故事链（loop-2 再接）。</p></div>
+ <div className="panel-footnote">阅读与想象，也是一种出发。</div>
+ </div></section></>;
 }
