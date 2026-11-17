@@ -1,5 +1,6 @@
 import {ARCTIC_TERN} from './themes/arctic-tern.js';
 import {CLUES,nextFieldTask} from './outdoor.js';
+import {BOARD_FLAG_IDS} from './boardMap.js';
 export const THEME=ARCTIC_TERN;
 export const STORAGE_KEY='nature-atom-tern-v2';
 export const LEGACY_KEY='nature-atom-tern-v1';
@@ -54,11 +55,13 @@ function guessBody(g){
  if(g.kind==='choice')return g.options.map((o,i)=>`${i+1}. ${o}`).join('\n')+'\n按中键，录下你的选择。';
  return '在网页地图上选一条回家的路。板子上按中键，录下你的理由。';
 }
-export function storyPack(node,region={city:'尚未选择'}){
+export function storyPack(node,region={city:'尚未选择'},opened=[]){
  const view=nodeView(node,'');const next=node.links[0]?nodeById(node.links[0].to):null;
+ const flags=BOARD_FLAG_IDS.map(id=>{const n=nodeById(id);const g=n.guess;return {id,title:n.title,kicker:n.kicker,coord:n.coord,motif:ART_MOTIF[n.art]||'leaf',guide:n.guide,fact:n.fact,opened:opened.includes(id),guess:g?{kind:g.kind,prompt:g.prompt,unit:g.unit||'',options:g.options||[],reveal:g.kind==='number'?`${g.reveal.value} ${g.unit}。${g.reveal.note||''}`:g.reveal}:null,journal:n.journal.prompt,stamp:n.journal.stamp,next:n.links[0]?nodeById(n.links[0].to).title:''};});
  return {schema:'nature-atom.task.v1',id:crypto.randomUUID(),createdAt:new Date().toISOString(),
   region:{city:String(region?.city||'').slice(0,30)||'尚未选择',habitat:'故事链',method:'family_selected'},
   question:node.journal.prompt,
+  flags,route:THEME.route.polyline,
   pages:[
    {id:'flag',title:`${view.kicker} · ${view.title}`.slice(0,80),body:`${view.guide}\n${view.fact}`.slice(0,500)},
    {id:'guess',title:(node.guess?.prompt||'这一站没有猜想，直接听故事').slice(0,80),body:(node.guess?guessBody(node.guess):'按中键，录下你想带出门的问题。').slice(0,500)},
