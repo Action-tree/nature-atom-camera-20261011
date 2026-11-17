@@ -50,7 +50,7 @@ static void motifIcon(Paper& p,const String& m,int cx,int cy){
 static void renderText(Paper& paper,U8G2_FOR_ADAFRUIT_GFX& font,const Frame& f){
  paper.drawRoundRect(2,2,236,396,8,0);font.setCursor(14,25);font.print("自然原子 / 回音石");paper.drawFastHLine(14,34,212,0);
  auto wrap=[&](const char* text,int y,int end){int x=14;const char* p=text;while(*p&&y<=end){int n=(*p&0x80)==0?1:(*p&0xE0)==0xC0?2:(*p&0xF0)==0xE0?3:4;if(strlen(p)<size_t(n))break;char ch[5]={};for(int i=0;i<n&&p[i];i++)ch[i]=p[i];int w=font.getUTF8Width(ch);if(*p=='\n'||x+w>226){x=14;y+=22;if(*p=='\n'){p++;continue;}}if(y>end)break;font.setCursor(x,y);font.print(ch);x+=w;p+=n;}return *p!=0;};
- wrap(f.title,58,92);bool clipped=wrap(f.body,112,368);if(String(f.title)=="这次留下哪一种线索？")cueIcon(paper,String(f.body),120,250);paper.drawFastHLine(14,378,212,0);wrap(clipped?"内容较长，请在手机看完整记录":f.footer,392,392);
+ wrap(f.title,58,92);bool clipped=wrap(f.body,112,368);if(String(f.title)=="这次留下哪一种线索？")cueIcon(paper,String(f.body),120,250);paper.drawFastHLine(14,378,212,0);wrap(clipped?"内容较长，请在手机看全文":f.footer,392,392);
 }
 static void renderMap(Paper& paper,U8G2_FOR_ADAFRUIT_GFX& font,int sel,JsonDocument& doc){
  JsonArray flags=doc["flags"].as<JsonArray>();int n=flags.size();if(!n)return;if(sel<0||sel>=n)sel=0;

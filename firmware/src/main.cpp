@@ -13,12 +13,12 @@ static void showMap(){view=MAP;mapScreen(flagSel);}
 static void showFlag(){view=FLAG;flagScreen(flagSel,flagPage);}
 static String piece(const String& text,int index){int at=0,count=0,start=-1,end=text.length();while(at<(int)text.length()){if(count==index*80)start=at;if(count==(index+1)*80){end=at;break;}uint8_t c=text[at];at+=(c<128?1:(c&0xe0)==0xc0?2:(c&0xf0)==0xe0?3:4);count++;}return start<0?String():text.substring(start,end);}
 static void showMenu(){const char* first=hasFlags()?"燕鸥地图":"户外走起！";screen("我现在想……",selected==0?String("> ")+first+"\n  一起跑一场\n  确认我的原话":selected==1?String("  ")+first+"\n> 一起跑一场\n  确认我的原话":String("  ")+first+"\n  一起跑一场\n> 确认我的原话","上下选择  中键打开");}
-void showReader(){view=READER;String title,body;xSemaphoreTake(stateLock,portMAX_DELAY);if(!localBody.isEmpty()){title=localTitle;body=localBody;}else if(taskDoc["pages"].size()){title=taskDoc["pages"][page]["title"].as<String>();body=taskDoc["pages"][page]["body"].as<String>();}else{title="把屏幕放下，听一会儿";body="和同行人在安全位置站定。先用耳朵找一个方向，再抬头看看。没有遇见鸟也可以。BOOT录下你的发现；中键选择线索。";}xSemaphoreGive(stateLock);String segment=piece(body,part);if(segment.isEmpty()){part=0;segment=piece(body,0);}screen(title,segment,"上下翻页 中键线索 长按中键菜单");}
-static void showClue(){screen("这次留下哪一种线索？",String(selected+1)+" / 6\n"+clueLabels[selected],"上下选择  中键确认  不必猜鸟名");}
+void showReader(){view=READER;String title,body;xSemaphoreTake(stateLock,portMAX_DELAY);if(!localBody.isEmpty()){title=localTitle;body=localBody;}else if(taskDoc["pages"].size()){title=taskDoc["pages"][page]["title"].as<String>();body=taskDoc["pages"][page]["body"].as<String>();}else{title="把屏幕放下，听一会儿";body="和同行人在安全位置站定。先用耳朵找一个方向，再抬头看看。没有遇见鸟也可以。BOOT录下你的发现；中键选择线索。";}xSemaphoreGive(stateLock);String segment=piece(body,part);if(segment.isEmpty()){part=0;segment=piece(body,0);}screen(title,segment,"上下翻页 中键线索 长按菜单");}
+static void showClue(){screen("这次留下哪一种线索？",String(selected+1)+" / 6\n"+clueLabels[selected],"上下选择 中键确认 不猜鸟名");}
 static void review(){
  xSemaphoreTake(stateLock,portMAX_DELAY);reviewId="";for(JsonObject item:outbox.as<JsonArray>())if(item["status"]=="review"){reviewId=item["eventId"].as<String>();reviewQuote=item["quote"].as<String>();break;}xSemaphoreGive(stateLock);
  if(reviewId.isEmpty()){screen("原话还在路上","离线录音已留在板子。联网后转写；没有转写服务时，请同行大人在网页听录音、补文字。","中键返回  不把待转写声音当成文字");view=REVIEW;return;}
- view=REVIEW;String text=piece(reviewQuote,reviewPart);if(text.isEmpty()){reviewPart=0;text=piece(reviewQuote,0);}bool last=piece(reviewQuote,reviewPart+1).isEmpty();screen("这是我想留下的话吗？",text,last?"中键确认  BOOT退回修改  上翻回看":"下翻读完原话后再确认");
+ view=REVIEW;String text=piece(reviewQuote,reviewPart);if(text.isEmpty()){reviewPart=0;text=piece(reviewQuote,0);}bool last=piece(reviewQuote,reviewPart+1).isEmpty();screen("这是我想留下的话吗？",text,last?"中键确认 BOOT退回 上翻回看":"下翻读完原话后再确认");
 }
 static void confirmReview(){
  if(reviewId.isEmpty()){if(hasFlags())showMap();else showReader();return;}if(!piece(reviewQuote,reviewPart+1).isEmpty()){reviewPart++;review();return;}
