@@ -57,7 +57,7 @@ function guessBody(g){
 }
 export function storyPack(node,region={city:'尚未选择'},opened=[]){
  const view=nodeView(node,'');const next=node.links[0]?nodeById(node.links[0].to):null;
- const flags=BOARD_FLAG_IDS.map(id=>{const n=nodeById(id);const g=n.guess;return {id,title:n.title,kicker:n.kicker,coord:n.coord,motif:ART_MOTIF[n.art]||'leaf',guide:n.guide,fact:n.fact,opened:opened.includes(id),guess:g?{kind:g.kind,prompt:g.prompt,unit:g.unit||'',options:g.options||[],reveal:g.kind==='number'?`${g.reveal.value} ${g.unit}。${g.reveal.note||''}`:g.reveal}:null,journal:n.journal.prompt,stamp:n.journal.stamp,next:n.links[0]?nodeById(n.links[0].to).title:''};});
+ const flags=BOARD_FLAG_IDS.map(id=>{const n=nodeById(id);const g=n.guess;return {id,title:n.title,kicker:n.kicker,coord:n.coord,motif:ART_MOTIF[n.art]||'leaf',guide:n.guide,fact:n.fact,opened:opened.includes(id),offRoute:!!n.flag?.offRoute,note:n.flag?.note||'',guess:g?{kind:g.kind,prompt:g.prompt,unit:g.unit||'',options:g.options||[],reveal:g.kind==='number'?`${g.reveal.value} ${g.unit}。${g.reveal.note||''}`:g.reveal}:null,journal:n.journal.prompt,stamp:n.journal.stamp,next:n.links[0]?nodeById(n.links[0].to).title:''};});
  return {schema:'nature-atom.task.v1',id:crypto.randomUUID(),createdAt:new Date().toISOString(),
   region:{city:String(region?.city||'').slice(0,30)||'尚未选择',habitat:'故事链',method:'family_selected'},
   question:node.journal.prompt,
