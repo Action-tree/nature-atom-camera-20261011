@@ -17,7 +17,7 @@ void showReader(){view=READER;String title,body;xSemaphoreTake(stateLock,portMAX
 static void showClue(){screen("这次留下哪一种线索？",String(selected+1)+" / 6\n"+clueLabels[selected],"上下选择 中键确认 不猜鸟名");}
 static void review(){
  xSemaphoreTake(stateLock,portMAX_DELAY);reviewId="";for(JsonObject item:outbox.as<JsonArray>())if(item["status"]=="review"){reviewId=item["eventId"].as<String>();reviewQuote=item["quote"].as<String>();break;}xSemaphoreGive(stateLock);
- if(reviewId.isEmpty()){screen("原话还在路上","离线录音已留在板子。联网后转写；没有转写服务时，请同行大人在网页听录音、补文字。","中键返回  不把待转写声音当成文字");view=REVIEW;return;}
+ if(reviewId.isEmpty()){screen("原话还在路上","离线录音已留在板子。联网后转写；没有转写服务时，请同行大人在网页听录音、补文字。","中键返回 待转写不是文字");view=REVIEW;return;}
  view=REVIEW;String text=piece(reviewQuote,reviewPart);if(text.isEmpty()){reviewPart=0;text=piece(reviewQuote,0);}bool last=piece(reviewQuote,reviewPart+1).isEmpty();screen("这是我想留下的话吗？",text,last?"中键确认 BOOT退回 上翻回看":"下翻读完原话后再确认");
 }
 static void confirmReview(){

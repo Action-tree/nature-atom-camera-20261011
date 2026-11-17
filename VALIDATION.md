@@ -244,3 +244,5 @@ esptool 所示 `arduino-lib-builder` 与 2025 时间来自预编译 SDK 描述�
 - **固件页脚截断修复（af4acaf，复审 Minor 中唯一真实缺陷）**：reader/clue/review 页脚与「内容较长」提示原宽 240/240/256/224px > 212px 单行页脚可用宽，wrap 换行 y>end 丢尾字。缩至 ≤208px（上下翻页 中键线索 长按菜单／上下选择 中键确认 不猜鸟名／中键确认 BOOT退回 上翻回看／内容较长，请在手机看全文）。pio run **SUCCESS**；app-only 烧录 0x10000 Hash verified；EXPORT_TASK 返回 3653 字节任务包（板子响应新固件）；红线只读核查 acknowledged:true、records:0、audio 3×needs_transcript **完好**。
 - **计数器重叠 Minor 经实测不成立**：最长 kicker（旗标 01·北方繁殖地 等）≈160px，起 x14 止 x174 < 计数器 x176，不重叠；复审 182px 为估算。保留原布局，不改。
 - **诚实边界**：页脚文字未用相机目视确认（无摄像头），以字宽数学保证单行容纳；地图/旗标页真机端到端仍 gated B4（家庭确认 3 段录音后才能 repack 地图包）。模拟通过≠真机通过。
+- **复审 APPROVED 后补完同类页脚（af4acaf 续）**：复审指出 main.cpp:20「原话还在路上」页脚「中键返回  不把待转写声音当成文字」256px 仍截断（3 段录音 needs_transcript 时可达）→缩为「中键返回 待转写不是文字」184px。pio run -t upload SUCCESS（0x10000 Hash verified）；EXPORT_TASK 3653 字节响应；红线核查 ack:true、records:0、3×needs_transcript 完好。
+- **可选遗留（复审 Minor，未改，pre-existing）**：kicker 分隔符「·」(U+00B7) 不在 wqy16_t_gb2312 字库，板子上不可见（web 正常）；后续可在固件渲染时以字库内分隔符替换，不改共享数据。触控热区 <44px 为 inherent，已按复审建议以可点标签扩大目标。
