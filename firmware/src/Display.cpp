@@ -48,9 +48,9 @@ static void motifIcon(Paper& p,const String& m,int cx,int cy){
  else{p.drawLine(cx-32,cy-15,cx+25,cy-15,0);p.fillTriangle(cx+32,cy-15,cx+20,cy-23,cx+20,cy-7,0);p.drawLine(cx+32,cy+18,cx-25,cy+18,0);p.fillTriangle(cx-32,cy+18,cx-20,cy+10,cx-20,cy+26,0);}
 }
 static void renderText(Paper& paper,U8G2_FOR_ADAFRUIT_GFX& font,const Frame& f){
- paper.drawRoundRect(2,2,236,396,8,0);font.setCursor(14,25);font.print("自然原子 / 回音石");paper.drawFastHLine(14,34,212,0);
- auto wrap=[&](const char* text,int y,int end){int x=14;const char* p=text;while(*p&&y<=end){int n=(*p&0x80)==0?1:(*p&0xE0)==0xC0?2:(*p&0xF0)==0xE0?3:4;if(strlen(p)<size_t(n))break;char ch[5]={};for(int i=0;i<n&&p[i];i++)ch[i]=p[i];int w=font.getUTF8Width(ch);if(*p=='\n'||x+w>226){x=14;y+=22;if(*p=='\n'){p++;continue;}}if(y>end)break;font.setCursor(x,y);font.print(ch);x+=w;p+=n;}return *p!=0;};
- wrap(f.title,58,92);bool clipped=wrap(f.body,112,368);if(String(f.title)=="这次留下哪一种线索？")cueIcon(paper,String(f.body),120,250);paper.drawFastHLine(14,378,212,0);wrap(clipped?"内容较长，请在手机看全文":f.footer,392,392);
+ paper.drawRoundRect(2,2,236,396,8,0);font.setCursor(14,25);font.print("自然原子／回音石");paper.drawFastHLine(14,34,212,0);
+ auto wrap=[&](const char* text,int y,int end,int ls=0){int x=14;const char* p=text;while(*p&&y<=end){int n=(*p&0x80)==0?1:(*p&0xE0)==0xC0?2:(*p&0xF0)==0xE0?3:4;if(strlen(p)<size_t(n))break;char ch[5]={};for(int i=0;i<n&&p[i];i++)ch[i]=p[i];int w=font.getUTF8Width(ch);if(n==3){unsigned cp=((unsigned)(p[0]&0x0F)<<12)|((p[1]&0x3F)<<6)|(p[2]&0x3F);if((cp>=0x3000&&cp<=0x303F)||(cp>=0xFF00&&cp<=0xFFEF))w=16;}if(*p=='\n'||x+w+ls>226){x=14;y+=22;if(*p=='\n'){p++;continue;}}if(y>end)break;font.setCursor(x,y);font.print(ch);x+=w+ls;p+=n;}return *p!=0;};
+ wrap(f.title,58,92,2);bool clipped=wrap(f.body,112,368,2);if(String(f.title)=="这次留下哪一种线索？")cueIcon(paper,String(f.body),120,250);paper.drawFastHLine(14,372,212,0);wrap(clipped?"内容较长，请在手机看全文":f.footer,392,392);
 }
 static void renderMap(Paper& paper,U8G2_FOR_ADAFRUIT_GFX& font,int sel,JsonDocument& doc){
  JsonArray flags=doc["flags"].as<JsonArray>();int n=flags.size();if(!n)return;if(sel<0||sel>=n)sel=0;
