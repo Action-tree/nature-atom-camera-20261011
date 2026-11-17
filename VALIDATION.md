@@ -234,3 +234,13 @@ esptool 所示 `arduino-lib-builder` 与 2025 时间来自预编译 SDK 描述�
 - npm test **50/50**；vite build exit 0。
 
 结论：**B1 固件竖版＋地图交互已烧录真机（文字页/ROTATE/存储保留实证）；B3 单入口 Demo 真浏览器全量通过。地图页真机端到端仍 gated 在家庭确认 3 段录音（B4）。模拟通过≠真机通过。**
+
+## B1/B3 复审闭环（2026-11-17 夜，commits 80c733c/af4acaf）
+
+复审（quality-guardian:quality-reviewer）确认原两 Important 已修，但指出新 Important：地图站名标签 pointer-events:none 致 18/18 站名点击落空，仅剩 r=20 热区（390px 屏≈19px<44px 触控标准）。
+
+- **修复（80c733c）**：RouteMap.jsx 重构两层渲染——底层渲染全部站名标签（.stop-label/.stop-sub，保留 onClick 可点），顶层渲染全部交互旗标 g（r=20 透明热区圆＋marker）。热区圆压住邻标签（消除原拦截），标签自身可点（扩大触控目标）。撤销 styles.css 两条 pointer-events:none，改 cursor:pointer。
+- **实证**：tests/browser.mjs 新增站名标签点击断言（点 .stop-label「怎样抓到一条鱼」→ story-panel h2 匹配 → 首图例回 n0「一只鸟的一年有多长」）**PASS**；npm test **50/50**。
+- **固件页脚截断修复（af4acaf，复审 Minor 中唯一真实缺陷）**：reader/clue/review 页脚与「内容较长」提示原宽 240/240/256/224px > 212px 单行页脚可用宽，wrap 换行 y>end 丢尾字。缩至 ≤208px（上下翻页 中键线索 长按菜单／上下选择 中键确认 不猜鸟名／中键确认 BOOT退回 上翻回看／内容较长，请在手机看全文）。pio run **SUCCESS**；app-only 烧录 0x10000 Hash verified；EXPORT_TASK 返回 3653 字节任务包（板子响应新固件）；红线只读核查 acknowledged:true、records:0、audio 3×needs_transcript **完好**。
+- **计数器重叠 Minor 经实测不成立**：最长 kicker（旗标 01·北方繁殖地 等）≈160px，起 x14 止 x174 < 计数器 x176，不重叠；复审 182px 为估算。保留原布局，不改。
+- **诚实边界**：页脚文字未用相机目视确认（无摄像头），以字宽数学保证单行容纳；地图/旗标页真机端到端仍 gated B4（家庭确认 3 段录音后才能 repack 地图包）。模拟通过≠真机通过。
