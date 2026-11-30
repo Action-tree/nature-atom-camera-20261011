@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>每日观鸟 · M23 真实进度</title>
+<style>
+:root{color-scheme:light;--ink:#173d38;--muted:#5b6f6a;--paper:#f4f1e7;--card:#fffdf7;--line:#d9ddd2;--green:#226957;--amber:#9a5b16;--blue:#285c78}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+main{width:min(920px,100%);margin:0 auto;padding:36px 20px 56px}header{padding:8px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{margin:0 0 8px;color:var(--green);font-size:13px;font-weight:700;letter-spacing:.12em}h1{font-size:clamp(27px,6vw,42px);line-height:1.2;margin:0 0 14px}h2{font-size:20px;margin:30px 0 12px}.current{font-size:18px;font-weight:650;margin:0 0 8px}.meta{color:var(--muted);font-size:14px;margin:0}.notice{min-height:26px;margin:12px 0 0;color:var(--amber);font-size:14px}
+.stages{display:grid;gap:12px}.stage{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;box-shadow:0 4px 16px #173d3808}.stage h3{font-size:17px;margin:0;line-height:1.4}.status{font-size:13px;font-weight:750;border-radius:999px;padding:3px 10px;align-self:start;white-space:nowrap}.complete{color:var(--green);background:#e2eee7}.in_progress{color:var(--blue);background:#e2edf2}.blocked{color:var(--amber);background:#f4eadb}.evidence{grid-column:1/-1;color:var(--muted);font-size:14px;margin:0;overflow-wrap:anywhere}.checks{margin:0;padding:0;list-style:none;display:grid;gap:8px}.checks li{background:var(--card);border-left:3px solid var(--green);padding:10px 14px;border-radius:6px}.empty{color:var(--muted);font-size:14px}.boundary{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}.boundary a{color:var(--green)}
+@media(max-width:520px){main{padding:24px 14px 40px}.stage{grid-template-columns:1fr;padding:16px}.status{justify-self:start}.stage h3{font-size:16px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">自然原子 · 每日观鸟</p>
+<h1>M23 真实进度</h1>
+<p class="current" id="current">正在读取当前阶段…</p>
+<p class="meta" data-testid="m23-updated" id="updated">尚未读到进度数据</p>
+<p class="notice" id="notice" role="status" aria-live="polite"></p>
+</header>
+<h2>阶段与证据</h2>
+<section class="stages" id="stages" aria-label="实施阶段"></section>
+<h2>最近验证</h2>
+<ul class="checks" id="checks"></ul>
+<section class="boundary">
+<p>这里分开记录软件、协议、编译、烧录、真板和家庭证据。“等待人工门”不是失败，也不能由模拟测试代替。</p>
+<p>只读页面，每 5 秒刷新。 <a href="/">返回每日观鸟</a></p>
+</section>
+</main>
+<script>
+const labels={complete:'已完成',in_progress:'进行中',blocked:'等待人工门'};
+let hasData=false;
+function validProgress(data){
+ const text=value=>typeof value==='string'&&value.length>0;
+ return data?.schema==='nature-atom.m23-progress.v1'&&text(data.updatedAt)&&text(data.current)&&
+  Array.isArray(data.stages)&&data.stages.every(stage=>text(stage?.id)&&text(stage?.title)&&
+   Object.hasOwn(labels,stage.status)&&text(stage?.evidence))&&
+  Array.isArray(data.checks)&&data.checks.every(check=>text(check?.result)&&text(check?.command)&&text(check?.evidence));
+}
+function element(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;node.textContent=text||'';return node;}
+function render(data){
+ document.getElementById('current').textContent=data.current;
+ const date=new Date(data.updatedAt);
+ document.getElementById('updated').textContent=`数据更新：${Number.isNaN(date.getTime())?data.updatedAt:date.toLocaleString('zh-CN')}`;
+ const stages=document.getElementById('stages');stages.replaceChildren();
+ for(const stage of data.stages){
+  const card=element('article','stage');card.dataset.testid=`stage-${stage.id}`;
+  card.append(element('h3','',stage.title));
+  const status=element('span',`status ${stage.status}`,labels[stage.status]||stage.status);status.dataset.testid='stage-status';card.append(status);
+  card.append(element('p','evidence',stage.evidence));stages.append(card);
+ }
+ const checks=document.getElementById('checks');checks.replaceChildren();
+ if(data.checks.length){for(const check of data.checks)checks.append(element('li','',`${check.result} · ${check.command} · ${check.evidence}`));}
+ else checks.append(element('li','empty','G2 尚无新增验证记录；后续只写入实际运行的命令和结果。'));
+ hasData=true;
+}
+async function refresh(){
+ try{
+  const response=await fetch(`m23-progress.json?t=${Date.now()}`,{cache:'no-store'});
+  if(!response.ok)throw new Error('progress unavailable');
+  const data=await response.json();
+  if(!validProgress(data))throw new Error('invalid progress');
+  render(data);document.getElementById('notice').textContent='';
+ }catch{
+  document.getElementById('notice').textContent=hasData?'进度数据暂时未更新；以下保留最后一次成功读取。':'进度数据暂时未更新。';
+ }
+}
+refresh();setInterval(refresh,5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+{
+  "schema": "nature-atom.m23-progress.v1",
+  "updatedAt": "2026-11-21T00:45:00+08:00",
+  "current": "attempt6 已写入真板并全链验证（写前/写后 16MiB 读回、LittleFS 19 文件/14 条录音原样、启动 180.2 秒 READY 一次邀请卡恢复到家庭已存旅程位置 idx=2）；飞行原型按批注升级：举过头顶＝仰拍飞鸟屏、翻到胸前＝俯拍屏（燕鸥轮廓剪影，IP tern-flight 移植）；真实按键、六屏目视仍待人工确认",
+  "stages": [
+    {
+      "id": "g1",
+      "title": "G1 确定性网页竖切",
+      "status": "complete",
+      "evidence": "180/180；journey-browser 等浏览器脚本 PASS（含今日观鸟主题头与鸟形轮廓断言）；生产构建通过"
+    },
+    {
+      "id": "g2",
+      "title": "G2 真板当前卡与同源同步",
+      "status": "in_progress",
+      "evidence": "attempt6 开屏版已写入/读回/180.2秒启动通过（启动卡恢复家庭旅程位置 idx=2）；飞行原型升级仰拍/俯拍独立屏待真板接传感器（阶段1）；两局恢复修复同版在板，待真实连续两局人工门；未见WiFi连接成功"
+    },
+    {
+      "id": "p1",
+      "title": "P1 成人真板技术门",
+      "status": "in_progress",
+      "evidence": "第三次整片读回与独立解析证明10条outbox/10个WAV/2,560,440 bytes完整；真实启动180.7秒无崩溃；五局按键、六屏目视仍未实测"
+    },
+    {
+      "id": "g3",
+      "title": "G3 本家庭三次自然相遇",
+      "status": "blocked",
+      "evidence": "必须由真实家庭参与，不能由协议模拟或自动评分代替"
+    },
+    {
+      "id": "g4",
+      "title": "G4 第二玩法与 FreeNote 异步旁路",
+      "status": "blocked",
+      "evidence": "等待家庭反馈后选择玩法；不预先生成模型内容或自动读取全量历史"
+    }
+  ],
+  "checks": [
+    {
+      "result": "PASS",
+      "command": "read-flash-chunks-attempt6.py attempt6-before（写前 16MiB 只读备份）",
+      "evidence": "64 块分块读取＋设备整片 MD5 证实一致（sha256 1f69474b…）；零写入；USB 身份与 MAC 核对通过；LittleFS 写前基线 19 文件/14 outbox/14 WAV/3,584,616 bytes（较 attempt4 后基线家庭新增 4 条录音，只增不减校验通过，writeAttempts=0）"
+    },
+    {
+      "result": "PASS",
+      "command": "write-attempt6.py（唯一一次 app-only 写入 0x10000）",
+      "evidence": "全部保护门通过：app0 现状=attempt4 镜像、attempt6 栈核验、LittleFS 基线超集校验（attempt4 后 10 条事件与 14 文件全部在位且逐项相等，仅 outbox.json 合法增长）；esptool Hash of data verified；未擦除、未 repack"
+    },
+    {
+      "result": "PASS",
+      "command": "read-flash-chunks-attempt6.py attempt6-after && verify-attempt6.py",
+      "evidence": "写后整片 sha256 12b9ae39…；应用区逐字节等于 attempt6 镜像（1,624,192 bytes，sha256 4f1667b3…）；应用区外扇区与 LittleFS 全区逐字节不变；写前写后文件清单全等（19 文件/14 WAV/3,584,616 bytes）"
+    },
+    {
+      "result": "PASS",
+      "command": "observe-attempt6.py（真板 180.2 秒串口只读观察）",
+      "evidence": "READY imu=1 audio=1 storage=1 一次；SCREEN kind=7 idx=2（邀请卡恢复家庭已存旅程位置「一家人的体重，换成食物」＝离线恢复正确行为）；displayBusy/release 4/4；无 error；WiFi 未连接；真实按键与屏幕目视仍待人工确认"
+    },
+    {
+      "result": "PASS",
+      "command": "node --test tests/board-preview.test.js（飞行原型仰拍/俯拍升级，红灯先行）",
+      "evidence": "预览页 C 区按批注升级：举过头顶＝仰拍飞鸟屏、翻到胸前＝俯冲·俯拍屏，燕鸥轮廓剪影复用 IP 轮廓系列 tern-flight（Path2D 移植），队形由几何圆点改为小燕鸥轮廓；守卫断言防退回几何点"
+    },
+    {
+      "result": "PASS",
+      "command": "node scripts/verify-board-preview.mjs（飞行三态像素验收）",
+      "evidence": "仰拍屏图带内剪影像素 524、俯拍屏 248；地图带/页眉带/飞行带过渡行 0 暗像素；‹›翻页回放 6/18→4/18；零 JS 错误；全部为网页模拟，未在真板验证"
+    },
+    {
+      "result": "PASS",
+      "command": "node --test tests/*.test.js（attempt6 收口）",
+      "evidence": "全量 184/184；新增 board-map 守卫测试：位图任何行不得出现孤立全宽黑线（上/下邻行<30%暗像素）"
+    },
+    {
+      "result": "PASS",
+      "command": "node scripts/gen-board-map.mjs（attempt6 重投影＋扫线解卷）",
+      "evidence": "根因修复：跨180°经线多边形（斐济等）使扫线交点配对错位→整环累积解卷＋按窗口选分支后配对；伪全宽黑带（位图行290-292）与南极裁切底边线（行479）全部消除；coast pixels 16,854→12,732（删的是假填充）；位图渲染 PNG 目视各大洲完整、南极海岸沿底自然画出"
+    },
+    {
+      "result": "PASS",
+      "command": "node scripts/verify-board-preview.mjs（playwright 像素验收）",
+      "evidence": "地图带/页眉带过渡行 0 暗像素；南极海岸达图底缘；‹›翻页回放 6/18→4/18；零 JS 错误；全部为网页模拟，未在真板验证"
+    },
+    {
+      "result": "PASS",
+      "command": "$HOME/.platformio/penv/bin/python scripts/pio-run.py run --project-dir firmware（attempt6 编译）",
+      "evidence": "SUCCESS（32.05秒）；固件 1,623,786 bytes（sha256 4f1667b3…）；栈帧 Journey::begin 3,904 / networkTask 656 / setup 192 / loopTask 32 / replay 128，与 attempt4/5 完全一致；bin/elf/sha256/栈核验归档 server/data/board-backups/m23-20261120/attempt6-*"
+    },
+    {
+      "result": "PASS",
+      "command": "node --test tests/*.test.js && node tests/journey-browser.mjs",
+      "evidence": "全量 180/180；journey-browser 含今日观鸟主题头/鸟形 SVG/无横溢断言，墨水屏模式保留当前相遇"
+    },
+    {
+      "result": "PASS",
+      "command": "node --test tests/*.test.js（attempt5 收口重跑）",
+      "evidence": "全量 182/182；含 board-preview 守卫与 displayLayout 页码右对齐新断言"
+    },
+    {
+      "result": "PASS",
+      "command": "$HOME/.platformio/penv/bin/python scripts/pio-run.py run --project-dir firmware（attempt5 重编译）",
+      "evidence": "SUCCESS（38.49秒）；固件 1,621,824 bytes（sha256 d2ff08f5…）；栈帧 Journey::begin 3,904 / networkTask 656 / setup 192 / loopTask 32 / replay 128，与 attempt4 完全一致（分析器 scripts/elf-stack-frames.py 对 attempt4 归档 5/5 校验通过）"
+    },
+    {
+      "result": "PASS",
+      "command": "node scripts/gen-board-preview.mjs + 无头 Chrome 三档截图复核",
+      "evidence": "高空俯瞰/低空掠海/俯冲三档画面成立；低空档环境串与航程不叠、稳态提示行在 226 逻辑宽度内；18 chips 交互回放零 JS 错误；全部为网页模拟，未在真板验证"
+    },
+    {
+      "result": "PASS",
+      "command": "node --test tests/displayLayout.test.js（含板端源码守护）",
+      "evidence": "邀请屏整版天空场景＋今日观鸟放大字牌断言通过；录音提示页与固定跟读模板页已从 main.cpp 移除断言通过"
+    },
+    {
+      "result": "PASS",
+      "command": "$HOME/.platformio/penv/bin/python scripts/pio-run.py run --project-dir firmware",
+      "evidence": "attempt4 编译 SUCCESS（52.46秒）；固件 1,621,760 bytes（sha256 9e4febcc…）；真实ELF栈帧 Journey::begin 3,904 ≤ 4,096，与上一版完全一致"
+    },
+    {
+      "result": "PASS",
+      "command": "read-flash-chunks-attempt4.py attempt4-before（写前 16MiB 只读备份）",
+      "evidence": "64 块分块读取＋设备整片 MD5 证实一致（sha256 276e2ff9…）；零写入；USB 身份与 MAC 核对通过"
+    },
+    {
+      "result": "PASS",
+      "command": "write-attempt4.py（唯一一次 app-only 写入 0x10000）",
+      "evidence": "全部保护门通过：分区表一致、app0 现状=attempt3 镜像、栈核验、文件系统基线（写前 14 文件/10 outbox 全保护、writeAttempts=0）；esptool Hash of data verified；未擦除、未 repack"
+    },
+    {
+      "result": "PASS",
+      "command": "read-flash-chunks-attempt4.py attempt4-after && verify-attempt4.py",
+      "evidence": "写后整片 sha256 5a4da72f…；应用区逐字节等于镜像；应用区外扇区与 LittleFS 全区（14 文件/10 WAV/2,560,440 bytes）逐字节不变；写前写后文件清单全等"
+    },
+    {
+      "result": "PASS",
+      "command": "observe-attempt4.py（真板 180.7 秒串口只读观察）",
+      "evidence": "READY imu=1 audio=1 storage=1 一次；SCREEN kind=7 idx=1（今日观鸟开屏）；displayBusy/release 4/4；无 error；WiFi 未连接；真实按键与屏幕目视仍待人工确认"
+    }
+  ]
+}

@@ -5,7 +5,7 @@ public/nature.mp3
 playwright-report/
 test-results/
 *.log
-firmware/.pio/
+.pio/
 firmware/include/Secrets.h
 firmware/config.local.json
 server/data/

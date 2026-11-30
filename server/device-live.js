@@ -24,7 +24,7 @@ export function liveRoutes(router){
   if(!/^[a-zA-Z0-9_-]{1,80}$/.test(id)||!Buffer.isBuffer(b)||b.length<46||b.length>320044||b.toString('ascii',0,4)!=='RIFF'||b.toString('ascii',8,12)!=='WAVE'||b.toString('ascii',12,16)!=='fmt '||b.readUInt32LE(16)!==16||b.readUInt16LE(20)!==1||b.readUInt16LE(22)!==1||b.readUInt32LE(24)!==16000||b.readUInt32LE(28)!==32000||b.readUInt16LE(32)!==2||b.readUInt16LE(34)!==16||b.toString('ascii',36,40)!=='data'||b.readUInt32LE(40)!==b.length-44||b.readUInt32LE(4)!==b.length-8||(b.length-44)%2)return res.status(400).json({error:'需16kHz单声道16-bit PCM WAV，最长10秒'});
   if(q.audio.has(id))return res.json({ok:true,eventId:id,status:q.audio.get(id).status,duplicate:true});
   for(const [key,item] of q.audio)if(item.status==='confirmed')q.audio.delete(key);
-  if(q.audio.size>=3)return res.status(429).json({error:'请先处理已有录音'});
+  if(q.audio.size>=8)return res.status(429).json({error:'请先处理已有录音'});
   const a={eventId:id,status:asrConfigured()?'transcribing':'needs_transcript',text:'',wav:b};q.audio.set(id,a);saveQueues();res.status(202).json({ok:true,eventId:id,status:a.status});
   if(asrConfigured()){try{const text=await transcribeWav(b);if(a.status==='transcribing'){a.text=text;a.status='review';a.transcriptSource='asr';saveQueues();}}catch{if(a.status==='transcribing'){a.status='needs_transcript';saveQueues();}}}
  });

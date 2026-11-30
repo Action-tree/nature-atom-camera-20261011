@@ -1,15 +1,17 @@
 import {ARCTIC_TERN} from './themes/arctic-tern.js';
 import {CLUES,nextFieldTask} from './outdoor.js';
 import {BOARD_FLAG_IDS} from './boardMap.js';
+import {initialJourney,validJourney} from './journey/engine.js';
 export const THEME=ARCTIC_TERN;
 export const STORAGE_KEY='nature-atom-tern-v2';
 export const LEGACY_KEY='nature-atom-tern-v1';
 const LEGACY_MAP={north:'n2',atlantic:'n3',benguela:'n4',south:'n17',return:'n9'};
 const ART_MOTIF={'year-ruler':'trail','record-bars':'trail','two-summers':'sun','stopover-clock':'island','upwelling':'wind','plunge-dive':'fish','plumage-cap':'leaf','flock-vs-v':'wind','wing-tail':'wind','s-route':'trail','kujataa':'island','lighthouse-fog':'island','field-note':'leaf','sargasso-mat':'leaf','cape-verde-split':'trail','st-helena':'island','ascension-turtle':'island','krill-web':'fish','crusoe-island':'island','trade-wind-sail':'wind','ballast-ship':'fish'};
 export const nodeById=id=>THEME.nodes.find(n=>n.id===id);
-export const initialState=()=>({version:2,journal:[],chain:{current:THEME.entry,opened:[],path:[]},outdoor:[],activities:[],golden:{},badgeNames:{},activeBadge:'journey',nextQuestion:'',name:'',createdAt:new Date().toISOString()});
+export const initialState=()=>({version:2,journal:[],chain:{current:THEME.entry,opened:[],path:[]},outdoor:[],activities:[],journey:initialJourney(),wind:{seen:[],bag:[],last:null},stack:{last:null,bag:[]},islands:{},explore:{pageId:'stack',charId:null,subject:null,reason:'',source:'user',updatedAt:''},golden:{},badgeNames:{},activeBadge:'journey',nextQuestion:'',name:'',createdAt:new Date().toISOString()});
 export function validState(s){
  if(s?.version!==2||!Array.isArray(s.journal)||!Array.isArray(s.outdoor))return false;
+ if(s.journey!=null&&!validJourney(s.journey))return false;
  if(!s.chain||!nodeById(s.chain.current)||!Array.isArray(s.chain.opened)||!Array.isArray(s.chain.path))return false;
  if(!s.chain.opened.every(id=>nodeById(id))||!s.chain.path.every(id=>nodeById(id)))return false;
  return s.journal.every(e=>e&&nodeById(e.nodeId)&&typeof e.quote==='string'&&e.quote.length>0&&e.quote.length<=300&&e.confirmed===true&&typeof e.story==='string');
@@ -24,14 +26,20 @@ export function migrateLegacy(old){
 }
 export function loadState(){
  if(typeof localStorage==='undefined')return initialState();
- try{const s=JSON.parse(localStorage.getItem(STORAGE_KEY));if(validState(s))return {...initialState(),...s};}catch{}
- try{const old=JSON.parse(localStorage.getItem(LEGACY_KEY));const m=migrateLegacy(old);if(m)return m;}catch{}
+ try{
+  const raw=JSON.parse(localStorage.getItem(STORAGE_KEY));
+  if(raw&&typeof raw==='object'){
+   const s={...raw,journey:validJourney(raw.journey)?raw.journey:initialJourney()};
+   if(validState(s))return {...initialState(),...s,journey:s.journey};
+  }
+ }catch{}
+ try{const old=JSON.parse(localStorage.getItem(LEGACY_KEY));const m=migrateLegacy(old);if(m)return {...m,journey:initialJourney()};}catch{}
  return initialState();
 }
 export function pickVariant(node,quote){const q=String(quote||'');return (node.variants||[]).find(v=>(v.when.quoteIncludes&&q.includes(v.when.quoteIncludes))||(v.when.optionIncludes&&q.includes(v.when.optionIncludes)));}
 export function nodeView(node,quote){const v=pickVariant(node,quote);return {...node,loop:v?.loop||node.loop,fact:v?.factExtra?node.fact+' '+v.factExtra:node.fact,variantApplied:!!v};}
 // loop-2 确定性兴趣规则：只排序 node.links，绝不发明目标。clue→motif 亲和＋原话关键词与目标文本重叠＋opened 新颖。
-const CLUE_MOTIF={sound:['flock-vs-v'],flight:['wing-tail','flock-vs-v','s-route','trade-wind-sail'],landing:['stopover-clock','kujataa','lighthouse-fog','st-helena','ascension-turtle','crusoe-island'],food:['plunge-dive','krill-web','upwelling','ballast-ship'],none:['field-note','sargasso-mat','st-helena'],change:['plumage-cap','two-summers','cape-verde-split']};
+const CLUE_MOTIF={sound:['flock-vs-v'],flight:['wing-tail','flock-vs-v','s-route'],landing:['stopover-clock'],food:['plunge-dive','krill-web','upwelling'],none:['field-note','sargasso-mat'],change:['plumage-cap','two-summers','cape-verde-split']};
 const INTEREST_KEYWORDS=['风','鱼','吃','食物','歇','停','岛','翅膀','飞','声','叫','听','变','季节','磷虾','垃圾','休息','船','雾','冰'];
 export function interestRank(node,{opened=[],clue='',quote=''}={}){
  const q=String(quote||'');const motifs=CLUE_MOTIF[clue]||[];const visited=new Set(opened);
@@ -67,10 +75,9 @@ function guessBody(g){
 }
 export function storyPack(node,region={city:'尚未选择'},opened=[]){
  const view=nodeView(node,'');const next=node.links[0]?nodeById(node.links[0].to):null;
- const flags=BOARD_FLAG_IDS.map(id=>{const n=nodeById(id);const g=n.guess;return {id,title:n.title,kicker:n.kicker,coord:n.coord,motif:ART_MOTIF[n.art]||'leaf',guide:n.guide,fact:n.fact,opened:opened.includes(id),offRoute:!!n.flag?.offRoute,note:n.flag?.note||'',guess:g?{kind:g.kind,prompt:g.prompt,unit:g.unit||'',options:g.options||[],reveal:g.kind==='number'?`${g.reveal.value} ${g.unit}。${g.reveal.note||''}`:g.reveal}:null,journal:n.journal.prompt,stamp:n.journal.stamp,next:n.links[0]?nodeById(n.links[0].to).title:''};});
+ const flags=BOARD_FLAG_IDS.map(id=>{const n=nodeById(id);const g=n.guess;return {id,title:n.title,kicker:n.kicker,coord:n.coord,art:n.art,motif:ART_MOTIF[n.art]||'leaf',guide:n.guide,fact:n.fact,opened:opened.includes(id),offRoute:!!n.flag?.offRoute,note:n.flag?.note||'',guess:g?{kind:g.kind,prompt:g.prompt,unit:g.unit||'',options:g.options||[],reveal:g.kind==='number'?`${g.reveal.value} ${g.unit}。${g.reveal.note||''}`:g.reveal}:null,journal:n.journal.prompt,stamp:n.journal.stamp,next:n.links[0]?nodeById(n.links[0].to).title:''};});
  return {schema:'nature-atom.task.v1',id:crypto.randomUUID(),createdAt:new Date().toISOString(),
   region:{city:String(region?.city||'').slice(0,30)||'尚未选择',habitat:'故事链',method:'family_selected'},
-  question:node.journal.prompt,
   flags,route:THEME.route.polyline,
   pages:[
    {id:'flag',title:`${view.kicker} · ${view.title}`.slice(0,80),body:`${view.guide}\n${view.fact}`.slice(0,500)},

@@ -1,0 +1,36 @@
+{
+  "file": "demo/alpine-boot/dist/nature-atom-alpine-boot.html",
+  "viewport": {
+    "width": 430,
+    "height": 932
+  },
+  "phases": [
+    "IDLE",
+    "PRESSED",
+    "ZIPPER",
+    "HANDS",
+    "MOUNTAIN",
+    "REPLAY",
+    "IDLE",
+    "PRESSED"
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "remoteRequests": [],
+  "share": {
+    "name": "nature-atom-alpine-boot.html",
+    "bytes": 1610297,
+    "externalRefs": []
+  },
+  "overflow": {
+    "width": 430,
+    "height": 932,
+    "bad": []
+  },
+  "screenshots": [
+    "01-boot.png",
+    "02-zipper.png",
+    "03-hands.png",
+    "04-mountain.png"
+  ]
+}

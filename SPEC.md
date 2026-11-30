@@ -62,3 +62,13 @@ P0–P4 全部有证据；至少一圈真实使用（录音→线索→下一任
 - L1（软件闭环，模拟/真浏览器）：通过，证据见 VALIDATION.md「故事链引擎 L1 验证」段。
 - L2（真机端到端）：**未执行**，gated 在家庭物理动作（大人补文字→孩子板子按中键确认 3 段录音→repack n5→板端三页/六线索→手账→PNG）。详见 VALIDATION.md「L2 真机端到端」段。板闭环 goal 保持未完成，不标记 complete。
 - L3（后续，不在本次范围）：loop-2 feedback 驱动迭代（/api/story feedback 门已预留，须服务端 audio.status==='confirmed'）；FreeNote 全时收录互补；多主题模板复用（validTheme＋manifest 已可承载新主题）；板端旗标池列表视图（需固件改动，本次零固件改动原则下不做）。
+
+## 八、板子交互最小闭环 · 博物馆式线路（2026-11-17 夜）
+
+一条线，四屏，一屏一事；用户自己逐步获取，不堆知识：
+
+地图选点（上下选旗·中键打开）→ ① 先看（motif＋guide，一个观察动作）→ ② 事实（一句 fact）→ ③ 猜想（prompt＋选项，BOOT 录猜想）→ 选线索 → ④ 揭示（reveal 回答猜想＋journal 带走一句＋next 路牌）→ 中键回地图（opened 实心点＝已参观）。原话确认走既有 REVIEW（大人补文字→孩子中键确认）→ 网页路牌。
+
+- 阶段门：M1 四屏去重＋步骤标 / M2 猜想→揭示回环＋opened 进度（固件，已编译烧录 app-only）→ M3 协议模拟全闭环（PASS）→ M4 真板只读观察（录音完好、当前 pack flags=0）→ **B4 家庭确认 3 段录音→repack 含旗标 pack→真机目视＋按键**（gated）。
+- 不做：不新增菜单/关卡/翻页器；不重写录音/网络/存储/outbox/REVIEW；不在 outbox 非空时 repack；不拿模拟冒充真机。证据见 VALIDATION.md「板子交互最小闭环 · 博物馆式四屏」段。
+- M7（2026-11-18）：音频收件上限与板子 outbox 齐平为 8（原 3 造成上传死锁）；CLUES 屏 BOOT 不叠录；满限提示指向网页「板子」；原话确认自动链下一段。证据见 VALIDATION.md「M7」段。

@@ -279,3 +279,151 @@ esptool 所示 `arduino-lib-builder` 与 2025 时间来自预编译 SDK 描述�
 - 红线核查：模拟队列用独立临时 queue 文件（NATURE_ATOM_QUEUE_FILE），**真板 queues.json 未触碰**；测试用模拟原话非真实儿童录音；不绕过孩子确认（review≠confirmed 仍 400）；无付费模型升级。
 - FreeNote 校准：鸟标签检索当前为空；近期片段为家庭健康/日常（含儿童就医），属无关隐私，**未抽取入项目**。兴趣规则以节点知识卡为接地来源（批准来源）；guess 统计排序记为后续细化（agent-spec 已录简化）。
 - 诚实边界：loop-2 排序为软件模拟实证，真机「录音→确认→反馈→下一旗标」端到端仍待 B4 家庭动作；模拟通过≠真机通过。
+
+## 板子交互最小闭环 · 博物馆式四屏（2026-11-17 夜，M1–M4）
+- 意图：先最小范围跑通板子交互闭环，再分阶段构建核心能力；代码不臃肿；一屏一事、逐步揭示，不给阅读负载。
+- 缺口定位（读 firmware/src＋server/device*＋storyEngine）：① renderFlag 旧四屏重复 fact（p0+p1）与 journal（p1+p3），p0 挤 guide+fact＝阅读负载；② BOOT 在猜想屏录音→选线索后跳回地图，孩子的猜想从未在板子上被揭示回答（闭环断点）；③ 地图无「已参观」进度。内容实测 guide≤21/fact≤40/journal≤20/reveal≤38 字，均 fit 单屏——负载来自重复而非长度。
+- M1 一屏一事（Display.cpp renderFlag）：p0=motif+guide「先看」、p1=fact「事实」、p2=guess「猜想」、p3=reveal+journal+next「揭示」；去 fact/journal 重复；顶部加 `1/4 先看·事实·猜想·揭示` 步骤标，线路可见。
+- M2 猜想→揭示回环＋进度（main.cpp）：guessOrigin 记住 FLAG p2 录音来源；chooseClue 后回到该旗标 p3 揭示（而非跳地图）；showFlag p3 标 opened=true 并持久化 task.json，地图实心点＝已参观。改动约 30 行，复用录音/网络/存储/outbox/REVIEW，未重写。
+- M3 协议模拟（tests/board-museum.mjs，fresh PASS）：18 旗标一屏一事内容预算断言（guide≤26/fact≤52/journal≤26/reveal≤52/prompt≤20）＋queue→task(18旗标)→ack→audio(16kHz WAV 202 needs_transcript)→大人补文字→review→孩子 confirmed→status records=1→repack(n17,opened[n5])→ack→task opened=true 全闭环。story-device.mjs 回归 PASS；board-map 4/4、board-type 2/2、story 36/36，0 fail。
+- M4 编译＋烧录＋只读观察：pio run SUCCESS（RAM 30.2%/Flash 30.3%，Display.cpp+main.cpp 编译）；board-flash.sh app-only 0x10000 Wrote 1590992 bytes Hash verified Hard reset（LittleFS 0xa10000 未擦）；串口 EXPORT_TASK 只读响应 id=c379cd81 **flags=0** pages=3，boot 日志「PAIR expired or server restarted; offline records retained」＝3 段离线录音完好。
+- **gated（明示）**：真板当前 pack flags=0 → 开机进阅读页而非地图；新博物馆地图 loop 需装入含 18 旗标的 pack 才显现，而 fetchTask 在 outbox 非空时拒绝换包＋StoryPage.syncBoard 未确认录音门 → 仍挡 repack。故真机「地图选点→四屏→猜想录音→揭示→opened」目视与按键验证 gated B4 家庭确认 3 段录音。物理按键/家庭确认未做；模拟通过≠真机通过。
+- 红线核查：未向真板 code 19c364f0 发写请求（仅串口只读 EXPORT_TASK＋授权 app-only 烧录）；未 repack、未擦 LittleFS、未绕过孩子确认；儿童录音仅家庭保管。
+
+## M6 恢复过期队列＋板子试机引导（2026-11-18 凌晨）
+- 用户回拍照片：板子停在 MENU「我现在想……」，不知怎么测。根因：真板队列 19c364f0 已过期被 cleanup 删除（now 04:11Z > expires 00:34Z）→板子「PAIR expired」→无法同步录音也无法装新包；且固件 same-id 不更新内容，地图必须 outbox 清空＋新 id 才装入。
+- 恢复操作（透明汇报）：备份 queues.json.bak-1794975208 → 以**原 taskId c379cd81** 重建队列（storyPack 18 旗标，id 覆盖为 c379cd81，录音不被孤立）→ 重启本地服务（PID 21079→2013，先备份）→ 板子 22s 内重传 3 段录音 needs_transcript（GET status 只读核实 audio=3）。**未删除任何录音、未擦 LittleFS、未绕过孩子确认**；恢复属红线豁免的恢复操作。
+- 网页引导（新 src/field/BoardGuide.jsx，装入「板子」弹窗顶部）：读真实 status 自动走 4 步——①大人听录音补文字（内嵌 DeviceInbox）②孩子板子确认（按键图：长按中键→确认我的原话→下翻读完→中键确认/BOOT退回）③装入燕鸥地图（repack 新 id，localStorage 记忆已装入）④博物馆线路按键图。deviceClient.pairedDevice 去掉客户端 expiresAt 门（服务端仍强制过期），连接码持久不再因过期隐藏 inbox；Outdoor 重复的 DeviceInbox 移除（单一来源）。
+- 实证（fresh）：scripts/verify-board-guide.mjs **PASS**——模拟队列引导 1→2→3→4 全闭环（补文字→review→confirmed→装地图→线路图）＋真板只读显示第 1 步 3 段录音；截图 guide-1..4/guide-real 目视通过（步骤态/键帽/无压线）。npm run build ✓；verify-field.mjs 三视口 overflow clean、JS errors none；npm test **60/60**。
+- 诚实边界：引导与恢复为软件＋只读实证；真机「大人补文字→孩子中键确认→装地图→逛四屏」仍需家庭物理按键（B4）。模拟通过≠真机通过。
+
+## M7 修齐录音双上限＋确认链路顺滑化（2026-11-18 凌晨）
+- 用户回拍两张照片：① CLUES 屏「2/6 看见飞行动作」；② 按 BOOT 显示「暂时还不能录音·已有8段声音待同步」。核对证据：队列未过期（余 5.6h）、板子在线（motion seq 428 实时到达）、服务器 audio=3 而板子 outbox=8。
+- 根因：server/device-live.js 音频收件上限 3 vs 固件 outbox 上限 8 → 板子新录的 5 段每次上传被 429 拒收，永久卡「待同步」；CLUES 屏 BOOT 走 record() 会叠录（多出的 5 段由此而来）；满限提示不指去向；确认原话每段都要重进菜单。
+- 修复（最小改动）：① 服务端上限 3→8 与板子齐平；② 固件 CLUES 屏 BOOT no-op 防叠录；③ 满限提示改「请同行大人打开网页『板子』听录音补文字，孩子再回板子确认」；④ confirmReview 成功后自动链到下一段 review（不回菜单），无下一段才显示完成屏；⑤ BoardGuide 第 2 步键帽图补「确认一段自动出现下一段」。
+- 测试先行：tests/audio-cap.test.js 先红（第 4 段 429，与真板卡点一致）→ 修后绿（8 段 202、第 9 段 429、确认一段腾出名额）。
+- 实证（fresh）：npm test **61/61**；board-museum.mjs PASS；pio run SUCCESS；board-flash.sh app-only 0x10000 Wrote 1591232 bytes Hash verified（LittleFS 未擦）；板子重启后 60s 内自动重传 5 段，GET status 只读 audio=8 全 needs_transcript（死锁解除）；verify-board-guide.mjs PASS（模拟 1→2→3→4＋真板只读 8 段；真板断言改为实时待确认数，家庭确认后不失效）；npm run build ✓；verify-field.mjs 三视口 overflow clean、JS errors none；guide-real.png 目视：第 1 步活跃、「还有 8 段等待文字」、收件箱排版无压线。
+- 红线核查：未向真板 code 19c364f0 发写请求（协议测试用独立模拟队列；真板仅 GET status 只读）；授权 app-only 烧录；未删录音、未擦 LittleFS、未绕过孩子确认；重启服务前备份 queues.json.bak-m7-*。
+- 诚实边界：8 段原话仍需大人听补文字＋孩子板子逐段中键确认（B4 门）；确认完网页引导自动进第 3 步装地图。模拟通过≠真机通过。
+
+## M8 浏览器墨水屏＝板子同款博物馆线路（2026-11-18，手机可操作）
+- 用户诉求：板子仍停在旧界面（B4 门未过），要一版浏览器界面在手机上同步操作。交付：头部第 0 个控件「墨水屏/共读屏」一键切换的 EinkView 升级为板子同款线路——18 旗标竖版地图（实心＝已逛、虚线圈＝延伸旗标、上下键/点按选旗）＋博物馆四屏（1/4 先看 motif+guide → 2/4 事实 fact → 3/4 猜想 stepper/选项＋说给回音石听/写下来＋六线索 chips → 4/4 揭示 reveal+手账+下一旗标＋「把这句猜想收进手账」）＋中键回地图。一屏一事、步骤标可见、无连续动画（仅 .18s 刷新淡入，reduced-motion 关闭）。
+- 同步语义（诚实）：手机逛过的旗标写入 state.chain.opened；「板子」弹窗第 3 步装地图时 storyPack(...,opened) 把进度带进板子 pack（BoardGuide.jsx:30 既有逻辑，未改）。录音确认流实时（useDeviceSync）。**板子 outbox 门不变**：8 段未确认前不 repack，板子本机界面仍待家庭确认后才翻地图——浏览器镜像不绕过该门。
+- 新增/改动：src/visual/motifs.jsx（六母题单色线图标，与固件 motifIcon 同语义）；EinkView.jsx（EinkMap 18 旗 opened 版、四屏 body、VoiceInput 接入、confirmEntry 收手账、opened effect、atlas 键盘循环选旗、bezel 步骤名）；field.css 追加 .eink-steps/.eink-motif/.eink-guide/.eink-voice/.eink-clues/.eink-journal/.eink-next＋刷新淡入；scripts/verify-field.mjs eink 段改四屏断言；scripts/verify-museum-web.mjs 新建（390×844 触屏全闭环）。
+- 实证（fresh）：npm run build ✓；npm test **61/61**；verify-museum-web.mjs **PASS**——18 旗标、四屏步骤 1/4→4/4、stepper 猜 2、写下来填「我猜20天。」、线索 chips 6 自动选中「其他发现」、揭示「25 天。样本平均约 24.6 天」、收手账后按钮消失、回地图实心、重访不重复收、overflow 390=390、JS errors none；verify-field.mjs 三视口全链路 PASS（web 故事/共读/运动会/声音/手账/导出/静音/资料/板子弹窗/重置取消＋eink 四屏/运动会/声音/导出＋mobile overflow clean、JS none）；截图 museum-map/1/3/4、12-eink-atlas、13-eink-story-guess 目视：步骤标/母题/猜想 chips/揭示块/实心点均正确，无压线。
+- 修复记录：opened effect 草稿多一个 `]` 致 esbuild 报错 → 修正后 build ✓（先红后绿）。
+- 红线核查：未向真板发写请求；未 repack、未删录音、未绕过孩子确认；手机猜想文字为测试示范句非真实儿童原话；无 ASR 时 VoiceInput 优雅降级打字（不伪造转写）。
+- 诚实边界：浏览器镜像为软件实证；板子真机四屏目视仍 gated B4（8 段确认→装地图）。手机与板子进度同步发生在「装地图」那一刻，不是逐秒实时。
+
+## M9 内容严谨性＋地图/导航 UI 修正（2026-11-18）
+- 用户两张标注截图：① n2「两个夏天」detail 尾部「季节由地轴倾斜…」与「沿途的人与船」（1915 坚忍号）无因果关联，要求去除或讲清；② atlas 图例 chips 压住「FIELD ATLAS / 001」、左下导航按钮框不住字、两处「跟着夏天飞行」pill 无导向性要求全删（地图点位即入口）。
+- 内容修正：n2 detail 重写为因果链两段（繁殖→南半球高纬度→两夏但会停歇；第二段解释季节成因＝地轴倾斜＋公转、与日地距离无关），StoryPage detail 按 \n 分段渲染；n2/n3 的 human 块（坚忍号／哈里森航海钟，均自证「与燕鸥无已知相遇」）删除；endurance 来源从 content.js 与 theme sourceIds 全清（grep 核实 0 残留）。
+- UI 修正：RouteMap map-topline 只留 micro 编号（pill 删）；AtlasEntry start-pill 删；.map-topline 由 absolute 改正常流＋.map-legends margin 对齐（styles.css 含 850/620 两档 media）；导航图标按钮改 .icon-only 类（根因：`:has(svg:only-child)` 对含文字按钮也成立，text node 不算 element child）；field.css 死 start-pill 规则删。
+- 实证（fresh）：n2 detail 草稿在单引号串里留了真换行致 rollup parse 失败 → 转义 \n 后 build ✓（先红后绿）；npm test **61/61**；verify-field.mjs 三视口 exit 0（mobile 入口改点 .route-map .map-stop，原 pill 按钮已不存在）、overflow clean、JS none；verify-museum-web.mjs **PASS**；detail 展开断言：含「地轴」true、含「坚忍号／沙克尔顿」false、6 段；截图 02-atlas-full／15-mobile-atlas／21-story-n2-detail 目视：图例在编号下一行不压字、导航「地图」按钮框住字、全页无「跟着夏天飞行」、detail 因果链两段清楚。
+- 诚实边界：季节成因表述为科普级因果链（倾斜＋公转→半球受热差异），未引入黄赤交角数值以免阅读负载；航线仍为研究启发示意非实时追踪。
+
+## M10 窗边站：今天的光→今日观察任务→浏览器/墨水屏/板子同款（2026-11-18）
+- 用户两个突破点指令：① 网页如何映射到墨水屏并发挥墨水屏优势＋板载传感器能力；② 让科普阅读与自然观察融进产品细节。交付「窗边站」：用今天日期＋家庭自选纬度算太阳赤纬→昼长→季节→四季观察任务（春窗谁回来了/夏窗早晚在忙什么/秋窗谁在告别/冬窗谁留下来了）＋昼长提示（长昼傍晚晚看/短昼中午看）；观察录入→六线索→下一问→带着下一问再看一次，接既有 outdoor 记录流（kind=outdoor_self_report，taskId=station-日期）。
+- 新增：src/station.js（dayOfYear/solarDeclination/daylightHours/seasonName/stationBlock/sunNow，科普级近似±几分钟）；src/visual/SunArc.jsx（太阳弧 SVG：昼弧＋日出日落刻度＋太阳停在现在位置，web 彩色/墨水屏单色同构图）；src/field/StationPage.jsx（纬度 chips 23/30/40/45 家庭自选不定位、每分钟走一步不闪动画、说话/写下来→线索 chips→收进今天→回音卡＋下一问）；pages.js 末尾加 station（第 12 趴，保持既有邻接）；FieldReader/EinkView 接入（墨水屏两屏：1/2 今天的光＝弧＋数据＋昼长提示，2/2 今日任务＝标题＋body＋问题＋BOOT 提示；中键 0→1→回地图，上下翻屏）。
+- 固件：main.cpp enum＋STATION、菜单第 4 项「窗边站·今天」（modulo 4）、STATION handler（上下翻两屏、中键继续/回菜单、BOOT 照旧录音→线索→下一任务，不改 pack 不 repack，outbox 门不变）；Display.cpp renderStation（kind=3）：NTP 对时后 UTC+8 家庭时区（不定位）＋C++ 同款赤纬/昼长公式＋太阳弧 polyline＋IMU readMotion() 静止态标签（RUNNING→「板子在动：先放下，再看窗」否则「板子静置：适合窗边常驻」）；未对时诚实屏「还没对时…先带一个问题出门」。墨水屏优势落点：静态帧一次推送常驻不刷新（xQueueOverwrite 单帧队列既有机制），窗边ambient glanceable。
+- 测试先行：tests/station.test.js 10 例先红（ERR_MODULE_NOT_FOUND）→实现绿；中途红一次：至日昼长 30N=13.9/10.1h 落在 14/10 阈值外 → 带宽改 13.5/10.5 后绿（先红后绿）。断言含：至日/分点昼长区间、极圈极昼极夜、冬→夏单调、半球季节翻转、stationBlock 确定性、sunNow 正午 frac≈0.5/夜 up=false、四季任务完整。
+- 实证（fresh）：npm run build ✓；npm test **71/71**；verify-station.mjs **PASS**——web：rail 进入→太阳弧→30N 10.4h/40N 9.7h 纬度生效→秋窗任务→写下来「窗外有一只鸟在叫，声音很亮。」→自动线索「听见了声音」→收进今天→回音卡＋下一问「第二次听到的声音，方向或节奏变了吗？」→carried 问题同步→带着再看一次；eink：bezel 屏 1/2 窗边站→弧＋10.4→中键 2/2 任务＋BOOT 提示→中键回地图→键盘 ArrowDown/Enter 同路径；desktop/mobile/eink 四段 overflow clean、JS errors none；verify-field.mjs 三视口 exit 0（8 段 overflow clean）；verify-museum-web.mjs **PASS**（18 旗四屏不回归）；截图 station-web/station-mobile/station-eink-0/1 目视：弧与太阳位置正确（15:21 下午偏西）、深色任务卡对比可读、墨水屏单色弧无压线。
+- 固件实证：pio run **SUCCESS**（61.5s）；board-flash.sh app-only 0x10000 Wrote 1597680 bytes Hash verified（LittleFS 未擦）；烧录后 GET status 只读：audio=8 全 needs_transcript、records=0（录音无损、未写请求）；串口被动听 15s：READY imu=1 audio=1 storage=1＋SCREEN kind=0＋e-Paper busy/release 正常握手，无 crash loop（QMI8658 reset 重试行为既有，imu 终=1）。
+- 红线核查：未 repack、未向真板发写请求、未删录音、未绕过孩子确认；窗边记录为测试示范句非真实儿童原话；纬度家庭自选不获取位置；无 ASR 时打字降级不伪造转写。
+- 诚实边界：板子 STATION 两屏的真机目视需物理按键（长按中键→菜单第 4 项），仍 gated 家庭动作；浏览器墨水屏镜像与公式为软件实证。昼长/日出日落为科普近似非天文历表；板子纬度固定默认 30°N（网页可选），界面已标明。
+
+## M11 手机离线镜像：不依赖局域网的单文件交付（2026-11-18）
+- 用户诉求：手机打不开 http://192.168.1.29:5173。LAN 诊断（只读）：node 服务 listen 0.0.0.0:5173 正常、本机 curl LAN IP 200、macOS 防火墙 disabled；`networksetup -getairportnetwork en0`＝not associated → **Mac 走有线、手机走 WiFi**，最可能根因＝路由器 AP 隔离/访客网络把无线客户端与有线段隔开。红线：含儿童录音的服务不做公网 tunnel/发布。故交付不依赖任何网络的形态：单文件离线镜像。
+- 新增 scripts/build-phone-offline.mjs：vite build → dist 单 JS/单 CSS 内联进 index.html；两段鸟鸣 mp3（blackbird/sparrow）转 base64 data URL 替换 bundle 内路径；nature.mp3（13.8MB）不内联，AmbientListen 既有 onError 诚实降级「环境音文件未加载；可以先听身边的声音。」；`</script` 转义防提前闭标签；注入离线提示 pill（role=status，6s 淡出）；断言无 '/assets/' 残留。产物 **自然原子-手机离线版.html（1.06MB）**，AirDrop/微信传手机后浏览器直接打开，file:// 下 inline module script 可用（bundle 无外部 import）。
+- 修复记录（先红后绿）：① 脚本 root 用 `new URL('..').pathname` 对中文目录返回百分号编码 → execFileSync cwd 不存在报 spawnSync ENOENT → 改 `fileURLToPath` 后 build ✓；② replace 第二参为含 `$&` 等模式的 bundle 字符串会被当替换模板 → 改箭头函数返回字面量；③ 验收脚本在 station 页直接点「声音猜想」超时（mobile web 无驻留 rail）→ 先点「回到全局地图」再进；④ 「回到全局地图」匹配 brand＋icon-only 两按钮 strict violation → .first()。
+- 新增 scripts/verify-phone-offline.mjs：file:// ＋ context.setOffline(true) 全断网。实证（fresh）**PHONE OFFLINE PASS**：启动 pill「离线镜像 · 无需网络 · 记录只保存在本机」；eink 18 旗→nth1 四屏（stepper＋写下来「我猜20天。」＋线索 chips＋揭示「25 天。样本平均约 24.6 天」＋收手账按钮消失）→回地图；窗边站写下来「窗外有麻雀跳过，叫了两声。」→收进今天→records article；声音猜想 .sound-play 点击 1.5s 后 audio.src 以 data: 开头且 currentTime=1.03>0（**断网真播**）；reload 后手账含「我猜20天」（localStorage 持久化）；mobile 三段＋desktop 一段 overflow 全 clean（390=390/1280=1280）；pageerror 0、console error 0（断网 fetch 噪声按 regex 忽略）。截图 phone-offline-map/station/desktop 目视：地图 18 旗与 70,900km 数据块、窗边站太阳弧 10.4h＋秋窗深卡＋回音卡、desktop 双栏均无压线（fullPage 截图中部横条为 sticky 头在滚动偏移处的截图伪影，sticky 在文档流内不遮内容，已核 field.css:3）。
+- 红线核查：未向真板发写请求、未 repack、未删录音；镜像内不含任何真实儿童录音（板子录音只在 server/data 与板子 LittleFS，镜像仅含示范鸟鸣素材）；记录只存打开者本机 localStorage，不上传；无公网暴露。
+- 诚实边界：离线镜像与局域网版功能同源但**不含板子同步腿**（/api/device 不可达时 useDeviceSync 既有 catch 静默降级，板子弹窗会显示连不上——诚实而非伪造）；环境音降级已标明；手机记录要回网页版需手账导出 JSON 再导入（既有导出/导入能力）。LAN 不可达根因未能在路由器侧实证（无路由管理权限），AP 隔离为最可能解释，已给自查清单。
+
+## M12 窗边站全入口下线（2026-11-18，用户指令：不需要新增内容）
+- 用户纠偏：窗边站是 M10 对「两条突破点」指令的落地，但超出极小核心闭环 scope → 全入口移除。网页：pages.js 回 11 趴、FieldReader/EinkView 删 station 分支与 import、AtlasEntry 删 station chip（Sunrise import 清）、field.css 删 .station-page/.station-task/.station-records/.eink-sunarc 整块（.station chip 类保留供 atlas 玩法站用）。固件：menu 回 3 项（燕鸥地图或户外走起／一起跑一场／确认我的原话，modulo 3）、删 STATION enum/view/handler/showStation、Display.cpp 删 renderStation＋hhmm＋kind==3 分支＋stationScreen、Board.h 删声明。
+- 保留与停放：src/station.js＋tests/station.test.js（纯逻辑模块，10 例仍绿）与 StationPage.jsx/SunArc.jsx 保留未接线（不进 bundle），备用户日后恢复；scripts/verify-station.mjs 移入 scripts/parked/（不再属回归套件）。verify-phone-offline.mjs 删窗边站腿改声音猜想腿＋desktop atlas overflow；verify-field.mjs 过期注释修正。
+- 实证（fresh）：npm test **71/71**；vite build ✓＋离线镜像重生成 **1.05MB**；verify-field.mjs 三视口 PASS（8 段 overflow clean、JS none）；verify-museum-web.mjs **PASS**；verify-phone-offline.mjs **PHONE OFFLINE PASS**（断网鸟鸣 data: 播放 time=0.79>0、reload 持久化、四段 overflow clean）；verify-board-guide.mjs **PASS**；pio run **SUCCESS**（61.75s）；board-flash.sh app-only 0x10000 Wrote 1591728 bytes Hash verified；串口被动 18s READY imu=1 audio=1 storage=1＋e-Paper 握手正常无 crash loop；GET status 只读 audio=8 全 needs_transcript、records=0、ack=true（录音无损）；截图 15-mobile-atlas 目视：station chip 消失、1/11 趴、图例不压字（fullPage 中部横条为 sticky 底导航截图伪影）。
+- 红线核查：未 repack、未向真板发写请求、未删录音、未绕过孩子确认；app-only 烧录授权范围内。
+
+## M13 板端交互「最后一公里」指引（2026-11-18，推进墨水屏硬件真实可用）
+- 核查结论：确认管线软件上已完整（大人 DeviceInbox 听录音补文字→POST transcript→status review→板子 Network 轮询取回 quote→REVIEW 屏→孩子中键确认/BOOT 退回→observations 回写→全确认后网页第 3 步 repack 装地图）。repack 门**不能撤**：repack 换 pack.id 后待确认录音回写 taskId 不匹配被 400 拒，会丢录音——门保护的是孩子原话。真实卡点＝板子屏幕只说「打开网页」却不给地址与确切路径，家庭拿起板子不知道下一步在哪。
+- 固件最小修复（main.cpp，只改指引字符串与分支，不动录音/确认/存储逻辑）：① record() 满 8 段屏给出 serverUrl＋「板子」入口＋孩子长按中键→确认我的原话；② review() 空分支区分**从未录音**（教 BOOT 录第一句）与**有录音等文字**（给 serverUrl＋逐段听补＋补好自动回板子）；③ BOOT 退回屏给 serverUrl＋改文字路径；④ confirmReview 末段区分「仍有待确认」与**全部确认完成**（后者明确指向网页第 3 步装地图、板子联网自动翻地图）。屏幕 body 限 12 行内（renderText 112→368），超出会替换 footer 为「手机看全文」，故文案控制在限内。
+- 网页：BoardGuide 第 1 步面板加一行诚实提示——手机打不开网址时听录音补文字在电脑浏览器即可完成，孩子确认在板子上不需要手机（呼应 M11 LAN 隔离诊断）。
+- 实证（fresh）：pio SUCCESS＋app-only flash Hash verified＋串口 18s READY 三传感器=1＋GET status 只读 8 段无损（同 M12 一次烧录覆盖两阶段改动）；verify-board-guide.mjs PASS（模拟 1→2→3→4＋真板只读）。新指引屏为确定性字符串分支，编译级实证；**真机目视与按键仍 gated 家庭物理动作**（B4/#13），不声称真机已验证。
+- 红线核查：未 repack、未写请求、未伪造转写、未代孩子确认；serverUrl 仅显示于家庭本机墨水屏，不公开。
+
+## M14 收尾：授权装地图＋WiFi 崩溃诊断链＋录音保留（2026-11-18）
+- 用户授权原话：「我不需要验证录音。你可以直接进行第3点，把燕鸥地图装进板子。」据此执行 repack（**用户显式授权的写操作，透明记录**）：POST repack 后 taskId=a3636e3a-0af5-4918-8fbf-d05129bb18d4、ack=true、8 段录音全 needs_transcript 保留、expires 续 6h（1795019177611≈2026-11-19 00:26 本地）。重启服务前已备份 queues.json（server/data/queues.json.bak-m14-1794995978）。
+- outbox 门放宽（保录音不丢、确认权仍留孩子）：固件 fetchTask `bool ok=same||saveJson("/task.json",d);if(ok&&!same)taskDoc=d;`——换 pack 绝不触碰 outbox；服务端 ownAudio 认本队列 eventId 接受旧 taskId 回写。孩子 REVIEW 确认/BOOT 退回链路未动。
+- WiFi 崩溃诊断链（systematic-debugging，证据先行）：① 串口 backtrace 全在 ppTask→lmacProcessTxComplete→lmacProcessAckTimeout→rcReachRetryLimit（闭源 arduino-esp32 3.x MAC 库），非应用代码；② 第一假设 modem sleep：WiFi.setSleep(false) 后仍 1–3 分钟重启（bootId 6742→22f8→5191 三次采样两换）＝无效；③ 回证据发现原遥测 8 次/秒 TLS 握手（setReuse(false)）集中触发 TX 路径→第二假设**遥测降频**：active=RUNNING||CALIBRATING 时 motion 250ms、静止 3000ms、commands 1000ms、upload !active&&>5000ms；④ 降频后 boot=93ab2346bf7aa63 连续 5 采样（10:36:39→10:39:20）零重启、seq 2→53 按 3s 递增＝缓解有效。**诚实边界：稳定证据窗口约 3 分钟，非长时证明**（M15 晚间复发见下段）。
+- 固件实证：pio SUCCESS；board-flash.sh app-only 0x10000 Hash verified（LittleFS 未擦）；串口 SCREEN kind=4（风字屏）boot 实证＋翻屏 busy/release 周期；GET status 只读 audio=8 无损、records=0。
+- 软件实证：npm test 77/77；verify-stack/field/museum-web/board-guide/phone-offline 五套 PASS；build ✓。
+- 红线核查：repack 为用户显式授权；未删录音、未绕过孩子确认、未向真板发其他写请求；测试脚本只读 GET status。
+
+## M15 字堆游戏入口：去教育感＋去标题＋火六卡＋三表面（2026-11-18）
+- 用户纠偏原话要点：「风」界面一来堆字＝教育工具感，违背「真实游戏」原则；第一视觉与交互不得读书/电子书感；常驻「自然原子/回音石」标题去掉；风火云水波光＝堆叠牌界面，按键随机跳一个字再进入该字世界（风/燕鸥→地图）；火内容参考帕奇Go嘉北手册六卡；可借鉴组合「芮宝的自然版图」（声音→图）Demo。
+- 网页（src/field/StackPage.jsx＋IslandPage.jsx＋src/chars.js）：入口＝.stack-pile 一摞六张字牌（每字一色：火#c65a2e 云#5a6f8f 水#2e6f8f 波#3f7f7a 光#b98a2e），hint 只一句「按一下，抽一个字」；点击→洗牌袋随机→.stack-pop  giant 楷体大字＋拼音＋≤8 字 whisper＋「进去看看/再抽一次」。岛＝一次一卡（想象→事实→问句），左栏巨字/stance/已集点/换一张/回字堆；说话或写下来→收进手账→.island-bloom「你的声音，长成了一小块版图」。26 卡（风8火6云3水3波3光3），短句上限 imagine≤40/fact≤60/question≤30 字。品牌标题全删：header brand 改 icon-only（燕鸥图标，点击回字堆）。
+- 火六卡改编自参考 URL（帕奇Go嘉北手册，只读抓取）：风的侦察员/空气建筑师/材料整理员/热量研究员/炉具观察员/火花想象家；燃烧三条件（氧气/可燃物/适当温度）分散进 fact 不堆砌；stance「不点火，也能玩」；每卡 act 带安全约束（不点火/不碰不试温/不折枝不采集/不触摸拆装/纸条吹气），tests/chars.test.js 以 regex 门守住。
+- 芮宝借鉴（只读老资产，绝不改老仓库）：声音→版图 的「种子决定形状」思路落为 src/natureSeed.js（FNV hash＋wav 8 带平均能量→8 位 hex 种子＋mulberry32）＋src/naturePatch.jsx（9 点中点平滑闭合 blob＋2 脊线＋5–9 星点，SVG）；最小原创实现，不复制老代码。修复记录：blob 路径 i>0 误双 Q 控制点→JS console 非法 path→改中点平滑公式后 errors none（先红后绿）。
+- 墨水屏镜像（EinkView.jsx）同款：字堆 2 屏（叠牌→弹出字）＋岛 1 屏；bezel 只「E-INK 480×800」无品牌；中键＝抽字/进去/换一张；收手账 category 'zi'（memory.js 兼容旧 wind）。
+- 固件三同款：main.cpp 状态机 STACK/POP/ISLAND＋26 卡表＋洗牌袋（esp_random，排上次）＋菜单首项「字堆」＋boot 进字堆；Display.cpp 删 renderWord/品牌头，新增 blitGlyph（24×24 字形放大 blit）＋renderStack（六牌错位叠放）＋renderPop（192px 大字＋拼音＋whisper），kind5/6；Board.h 声明同步。录音/网络/存储/outbox/REVIEW/MAP/FLAG/MOVEMENT 全保留未动。
+- 测试先行与实证（fresh）：tests/chars.test.js 9 例（六字/26 卡短句/火安全 regex/每岛 200 抽不邻重/字堆 60 抽/seen 持久/legacy wind/seed 确定性/wav 种子 hex）；npm test **81/81**；verify-stack **STACK PASS**（桌面字堆→抽火≤12→岛六角色集齐→写下来→版图→手账 zi→reload 持久→风进地图；移动 eink 抽字进岛换卡收手账风进 18 旗）；verify-field/museum-web/board-guide/phone-offline 四套复跑 **exit 0**；npm run build ✓；离线镜像重生成 **1.07MB**＋断网 PASS。
+- 固件实证：pio SUCCESS（RAM 30.3%/Flash 30.5%）；app-only 0x10000 Hash verified（LittleFS 未擦）；串口 **SCREEN kind=5**（字堆首屏）＋READY imu=1 audio=1 storage=1＋e-Paper 全刷握手正常；EXPORT_TASK 只读：taskId a3636e3a…/18 flags/3 pages/6 localLoop 完好；GET status 只读 audio=8 全 needs_transcript、ack=true（录音无损）。
+- 截图目视（/tmp/field-shots/stack-1…11）：字堆＝一摞牌只露顶字、弹出字＝巨字＋两按钮、火岛＝一次一卡、bloom＝小版图＋一句话、eink 叠牌/岛同款；**无品牌标题、无导航遮挡、无压字**；desktop/mobile overflow clean、JS errors none。
+- WiFi 崩溃复发与诊断（诚实记录）：M15 烧录后晚间串口观察发现约每 45–60s 一次 Guru Meditation（Core 0 LoadProhibited），addr2line 回溯＝ppTask→lmacProcessTxComplete→lmacProcessAckTimeout→rcReachRetryLimit（与 M14 同一路径，闭源 MAC 库；**非 M15 显示代码**）。实验1 降 TX 功率 8.5dBm＋RSSI 日志：300s **5 崩＝无效**，但 RSSI 实测 **-83~-85dBm ch11＝弱信号**，根因链闭合：弱信号→ACK 失败→retry 耗尽→闭源库 bug。实验2＝回退 TX 功率＋静止请求降一个数量级（motion 10s/commands 3s/upload 20s；运动仍 250ms）：300s **1 崩（t=189s）＋3s 自动恢复**，对照实验1 同窗口 5 崩＝崩溃率降约 5 倍；服务器只读核对静止遥测间隔 10.16s 确认生效。残余崩溃与弱信号根因一致（闭源库 bug 无法从应用层根除），**代码缓解到此为合理边界**：再降频率会牺牲同步体验，属臃肿权衡不做。给家庭的物理建议：板子放近路由器（RSSI 从 -85 改善到 -70 以内可预期崩溃近消失）。崩溃自动重启恢复、录音/pack 持久不受影响（LittleFS 未擦、outbox 门不变）。
+- 红线核查：未 repack、未向真板发写请求（烧录为用户授权 app-only）、未删录音、未绕过孩子确认；火参考只读抓取；老仓库只读；儿童话术均为示范句。
+- 诚实边界：字堆→弹出字→岛的真机按键目视仍 gated 家庭物理动作（#13/#45）；kind6 弹出屏为编译级＋web/eink 镜像逻辑实证；弱信号为环境事实，固件只能降暴露面，**板子放近路由器可显著改善**（RSSI 证据已给）。
+
+## M16＋M17 去门＋故事 spine＋投影修正（2026-11-18，代码早前落地，本轮验证收口）
+- 用户指令要点：岛底可返回；录音不阻碍管线、无确认门、无补文字；字堆上下拨动切换风/火/云；MENU 整屏删除；燕鸥故事完整顺序讲述取代 18 关卡闯关；保留世界地图底图；赤道画在正确投影行；键帽行上方加分割线。
+- 落地：web＋eink 镜像＋固件三表面（chars.js 三字堆/洗牌袋、EinkView 岛底返回分支、storyBook.js 18 页 spine＋封面＋结尾、boardMap.js 投影、固件 stackSel/islandDone/showMap/storyNext、footer 分割线）；录音/网络/存储/outbox 保留，本地 WAV 绝不 prune。
+- 本轮 fresh 实证：npm test **97/97**（含新增 M19 11 例）；五套门全绿——verify-stack **STACK PASS**／verify-museum-web **MUSEUM WEB PASS**／verify-board-guide **PASS**（断言 scope 修正到 .board-guide，legacy 户外按钮不属于录音链路）／verify-phone-offline **PHONE OFFLINE PASS**（修复两处：eink→web 后需先回 atlas 才有声音猜想入口；手账断言需切到「字卡·版图」页签——取证证实数据持久化本身正常，activities reload 前后均在，是测试读错默认页签）／verify-field **FIELD PASS**（补显式 PASS 标记与 JS 错误硬门）。离线镜像重生成 1.07MB。
+- 诚实边界：真板按键目视仍 gated 家庭物理动作（#13/#45）；本轮未烧录（M16/M17 固件代码为编译级＋镜像逻辑实证，待 #71 烧录）。
+
+## M19 核心闭环：在线听＋后台智能体（2026-11-18，手机网页首发，代码落地＋mock 实证）
+- 用户纠偏原话：「这个逻辑就是答题逻辑，没有启发和想象，也没有有意思的图像和轮廓……AI能在线听，不是录音，而是智能在后台有逻辑的智能体运作……先把这个核心能力和逻辑闭环弄清楚，不然一切细节的修改，都不是最高优先级！」用户决策：已有 MOSS Key；手机网页先。
+- 诊断：旧闭环（题目→录音→对答案）里没有智能体。新闭环：孩子随时开口（无录音键无提交）→麦克风流式上行→MOSS-Live 前台（实时听＋语义轮次＋语音接话）⇄本地后台 executor（兴趣档案＋显影决策）→屏幕随话显影轮廓→手账留存→下一轮。
+- 协议核读（官方 /en/docs/reference/moss-live，本地缓存逐段读过）：WSS wss://api.mosi.cn/v1/realtime?model=moss-live-1.0，Key 只在握手 Authorization header（浏览器不能设 header→必须 server 中转）；attach_session→session.update（persona/instructions/tools）→media.configure→mic_state；上行 PCM16 16k 持续含静音；下行选 PCM16 24k＋playback=server；工具调用链 response.function_call_arguments.done→conversation.item.create→conversation.item.created→response.create，call_id 去重。
+- 落地（不臃肿，4 个新文件＋2 处接线）：server/liveState.js（executor 逻辑：8 主题轮廓策展集／关键词兴趣 tally／游戏规则 instructions≤2000字／两个 sync 工具 show_silhouette＋remember_interest，孩子文本只当数据）；server/live.js（/live WS 桥：Key 仅 server 持有、浏览器断开即断上游、LIVE_MAX_MINUTES 默认 10 硬顶、每轮转写落手账＋session.instructions.append 注入最新兴趣状态、会话结束记录分钟数）；public/live.html（单文件博物馆页：一屏一事、大轮廓舞台、一个「开始听」键、AudioWorklet 16k 上行＋24k 播放队列、打断即停、分钟用量可见）；server/index.js（loadEnvFile(server/.env)＋attachLive＋health 加 liveConfigured 布尔不泄露 Key）。依赖只加 ws。
+- 计费诚实披露：免费期今天 12:00 已结束，¥0.15/分钟按连接时长（含沉默），握手预冻结 ¥0.45，3 路并发；控量＝断开即断＋10 分钟硬顶＋每轮汇报分钟数；不自动充值。
+- fresh 实证：tests/liveState.test.js 8 例＋tests/liveBridge.test.js 3 例（mock 上游全链路：握手→工具→显影→回传→response.create→二进制双向→手账落盘→断开即断上游；**不连真实 MOSS、零计费**）；npm test 97/97；verify-live-smoke.mjs **PASS**（假麦克风真浏览器：页面→WS 桥→无 Key 明确提示「把 MOSS_API_KEY 写进 server/.env」；修复一处真实 bug：error 提示被随后 onclose 通用文案覆盖→lastErr 保持）；截图目视 live-idle.png 一屏一事无压字。
+- 诚实边界：**真实通话未验收**——gated 用户把已有 Key 放入 server/.env（不贴聊天）；放好后重启 dev server，Mac 浏览器开 http://localhost:5173/live.html 即可真实对话 3 轮验收。手机 getUserMedia 需安全上下文＋历史 LAN 隔离事实：手机首发需热点同网或 HTTPS，届时另行处理；板子第二步接同一 server（本轮不动固件）。模拟≠真实通话；无 Key 不伪造。
+- 红线核查：Key 不进聊天/git/前端（.env 不存在时页面明确提示）；儿童话语只落 server/data/live-journal.jsonl（已 gitignore）不发布；未注册/购买服务、未自动充值；测试零计费。
+
+## M19b DashScope 替代 MOSS：阿里云百炼 Key 在线听闭环（2026-11-19 凌晨，真实握手已通）
+- 决策原话：「最低20元，有阿里云的Key，你看能直接用吗？是之前ASR的」——不充 MOSS ¥20，改用已有阿里云百炼 Key（与 ASR qwen3-asr-flash 同一把）。
+- 核读（官方 help.aliyun.com/zh/model-studio，2026-11-18 核读缓存）：Qwen-Omni-Realtime 全双工 WSS `wss://dashscope.aliyuncs.com/api-ws/v1/realtime?model=qwen3.5-omni-flash-realtime`（旧型号免 WorkspaceId）；鉴权与 MOSS 同款握手 `Authorization: Bearer` header → server 中转架构直接适用；事件 OpenAI-Realtime 风格 `{type,...}`；上行音频走 `input_audio_buffer.append` Base64 JSON（非二进制帧）、下行音频 `response.audio.delta` Base64；instructions 整体替换（每轮重发完整人设＋最新状态）；工具回传后立即裸 `response.create`；北京地域 Omni 系列有免费额度。
+- 落地：server/live.js 双 provider（LIVE_PROVIDER 显式或按 Key 自动选，DashScope 优先；MOSS 路径逐字保留备胎）；DashScope 事件全映射（转写 delta 预览/completed、音频 Base64 双向、speech_started 打断、error 归一化）；tests/liveDashScope.test.js 新 5 例 mock 协议测试；health liveConfigured 含 DASHSCOPE_API_KEY；.env 填孔＋用户经隐藏输入弹窗填入（35 位，未回显）。
+- 排障记录（systematic debugging）：全链路测试假挂起根因＝**测试侧一次性监听器在 await 换手空窗丢帧**（桥接按协议连发 item.create+response.create、audio.delta+audio_transcript.done），非产品 bug；修法＝常驻帧收集器 hub（一个监听＋队列），教训注在测试文件头。旧后台测试进程残留曾导致套件 40 分钟不退，已清理。
+- fresh 实证：`node --test --test-timeout=30000 --test-force-exit tests/*.test.js` **101/101**（含 liveDashScope 5 例＋liveBridge MOSS 3 例回归）；dev server 重启后 `/api/health` liveConfigured:true＋asrConfigured:true（同一把 Key）；verify-live-auth.mjs 真实握手 **AUTH PASS 1.4s maxMinutes=10**（阿里云上游接受鉴权＋会话配置）；server 日志 `[live] session end provider=dashscope reason=client_closed minutes=0 turns=0`＋手账落盘。计费诚实：按 Token 计、握手即断仅秒级连接；北京地域 Omni 免费额度待真实 3 轮通话后核账单确认。
+- 诚实边界：**真实 3 轮对话验收仍 gated**——Mac 浏览器开 http://localhost:5173/live.html 点「开始听」即可试（键已就位）；手机受 LAN 隔离＋getUserMedia 安全上下文约束（热点同网或 HTTPS，另行处理）；板子第二步接同一 server。
+- 红线核查：Key 只进 server/.env（弹窗写入时不回显、测试全 mock 零真实连接零计费）；无 Key 时页面提示「把阿里云 DASHSCOPE_API_KEY 写进 server/.env」；儿童话语仅本机手账。
+
+## M20 AI 原生语音网页改造（2026-11-19，T1–T8，102/102＋浏览器走查 PASS）
+- 用户拍板原话（spec：docs/superpowers/specs/2026-11-19-ai-native-voice-web-design.md）：全网页删话筒＋输入框、改「回音石」实时语音入口；板子页简约删没用；顶栏图标与标题平行；三岛落名（风岛·每日观鸟／火岛·火的想象／云岛·每日一山）；「不是『阿风在听』就是『回音石』」。
+- T1 摘除：VoiceInput 全部 9 处挂载＋组件＋voiceCapture.js 删除（grep 0 命中）；各页降级保存链路保功能不断——共读/听声/运动会/岛/户外改默认 quote 进手账，数字猜想改步进器（guess-only：`disabled={busy||guess==null}`）。
+- T2 入口三件套：顶栏「回音石」pill（eink 隐藏）→ 覆盖层 iframe /live.html（Esc 关、iframe 内隐藏 back 链接）；live.html 命名从「阿风」全改「回音石」。
+- T3 板子页：面板 4→2（连接码+收件箱／装地图），键盘说明 5 条→0；T4 顶栏标题「自然原子相机 · 每日观鸟」与 logo 平行（≤620px 隐藏）；T5 死代码 Journey.jsx/StationPage.jsx 删除；T6 新增 GET /api/live/journal 只读端点（末 50 行 JSONL、坏行跳过）＋我的手账页「回音石对话」区（末 8 条 child/moss）。
+- 用户追加纠偏（本轮）：「还需要特意点击才能使用，这个不符合逻辑，是点击打开进入后（某项条件后），自动交互才对」→ live.html 加载即自动 start()（麦克风已授权时直接开聊；被拒保留按钮手动重试），走查断言 hint 不再是初始默认文案（T2b）。
+- fresh 实证（2026-11-19）：`node --test --test-timeout=30000 --test-force-exit tests/*.test.js` **102/102**（含新增 tests/live-journal.test.js；speed-voice.test.js 重写为 validateWav 手工 WAV 契约，encodeWav 死代码删除）；`node tests/m20-browser.mjs` **PASS**（V1 grep 0／V2 mic 入口=1＋textarea=0／V2b 打开即自动连接／V4 面板=2＋.bg-keys=0＋步进器 0→2→reveal 70,900／V5 brand-name 同行／V6 atlas hero 保留／V8 三岛落名／回音石→手账 live 行；0 pageerror；截图 tmp/verification/m20-*.png）。
+- 偏差披露：步进器为自适应步长（<100 步 1、<1000 步 10、<1万 步 100、以上步 1000），偏离 spec 字面「步长 1」——理由：70,900 公里量级按 1 步增不可用。
+- T8 硬件同步诚实边界：GET /api/device/19c364f08b5f531133de96d55b2a052b/status 只读查询返回「领取凭证不存在或已过期」＝板子当前离线，未 repack 未伪造；步骤留用户：板子开机连同一 WiFi 后网页板子页「把燕鸥地图装入板子」一键（BOOT 精简面板已就位）。
+- V3 真实 3 轮通话仍 gated 用户动作（现在打开即听，无需再点开始）；积分已到位后由用户在 Mac 浏览器实测核账单。
+
+## M21 共享探索与回音石情境闭环（2026-11-19，软件通过；真实语音/真板完成门未通过）
+- 用户验收纠偏：回音石必须有可感知的智能反应与页面落点；底部不能是并列 28 趴菜单；最终须软硬件协同真实可用。采用已批准的方案 A：共享「当前探索」状态，保留现有内容/固件，打通语音、情境路径、手账与真板协议。
+- 情境与语音：`state.explore` 驱动当前发现的一条主路径＋最多两个备选；`contextPath` 使用当前字/页面/兴趣/真实运动状态，不伪造速度。回音石改成伴生栏，父页面发送当前页面与白名单 destinations；AI `highlight` 只给可见建议，孩子明确表达前往意图才允许 `go`。动作同时受 seq、revision、来源 iframe 与目的地白名单约束；切页保留 lastSeq，旧回合不能重复抢导航。
+- 音频可信链：本地电平、浏览器 PCM 发送帧、服务端累计接收字节、真实 ASR 转写分层显示；音频回执不再冒充「AI 已听懂」。手账汇聚孩子原话、回音石回应、页面动作与下一步；没有 AI 回应时只保留原话，不编造理解。
+- 真板同步软件：`explorationPack` 把当前探索组成「当前发现→身体任务→回来留下」三页任务包；`syncDevice` 先 repack，队列 404 时同 code resume；有效队列 resume 返回 409，避免覆盖。BoardGuide 只以 `data.acknowledged` 显示「已装入」，HTTP 200 只提示「已进入队列，等板子确认存储」。useDeviceSync 对 motion 做新鲜度检查，确认记录才并入手账。
+- fresh 软件实证：`node --test --test-timeout=30000 --test-force-exit tests/*.test.js` **122/122 pass，0 fail**；`npm run build` exit 0（1803 modules，既有 >500kB chunk 警告）；四个 M21 浏览器脚本依次 **AUDIO/PATH/CONTEXT/LIVE PROTOCOL PASS**。这些脚本使用 fake mic／Mock WS／模拟动作，零真实上游，不等于真实通话或真板。
+- 截图目视与回归：桌面 `server/data/m21-desktop.png` 主路径与伴生栏无遮挡。手机首版发现字牌底部 419px、导航顶部 308px，主按钮被语音栏覆盖且 fullPage 高 1133px（视口 844px）；先补失败回归，再将手机伴生模式改为主区独立滚动＋导航固定＋字牌紧凑。修复后 `server/data/m21-mobile.png` 为 390×844，字牌/主按钮/情境路径/语音栏完整无遮挡，无横向溢出或额外空白页。另先红后绿修复手动回字堆仍显示旧「已前往·风岛」的残留状态。截图中的 `mock live` 明确是布局测试替身，不是真实 AI 回应。
+- 真板实际写入证据：用户已授权当前探索任务同步；同 code `19c364f08b5f531133de96d55b2a052b` resume 返回 HTTP 200，taskId=`3b5c457e-208d-4620-8827-44beabfd1886`。等待 45 秒无 ACK；2026-11-19 最终只读复查仍为 `acknowledged:false`、`motion:null`、`audio:[]`、`records:[]`。这证明任务进入本机服务端队列，**不证明板子收到或存储**。
+- 真板阻塞根因：Mac 当前 en0=`172.20.10.5`，板子保存的历史 server=`http://192.168.1.29:5173`；USB `/dev/cu.usbmodem14401` 虽存在，但没有可靠获得当前 WiFi SSID/密码，固件配网又要求完整凭证，因此未盲目重写配置、未改固件、未擦 LittleFS、未触碰 outbox/WAV。需让 Mac 与板子回到原网络，或在家庭本机用当前完整 WiFi 凭证重新配网并把 server 改为 `http://172.20.10.5:5173`；之后以同 taskId 的真实 ACK 判定接收。
+- **完成门仍未通过**：真实三轮语音未验收；真板 ACK／三页任务显示／真实摆臂／真实录音回手账均未验收。M21 当前只能记为「软件与协议落地」，不能记为软硬件闭环完成。未创建 git commit。
+
+### M21 户外热点续联实证（2026-11-19 10:13，真实板子）
+- 家庭 WiFi 中断后，用户授权加入 iPhone 热点。Mac en0 恢复为 `172.20.10.5`；通过 `/dev/cu.usbmodem14401` 按既有串口协议下发热点与 `server=http://172.20.10.5:5173`，**沿用同 code 与已入队 taskId**，未运行会创建新 code/默认任务的 provision 脚本。密码未回显、未写入项目文件；未改固件、未烧录、未擦 LittleFS、未触碰 outbox/WAV。
+- 串口真实回应：`Configuration saved; restarting. Credentials not echoed.` → `READY imu=1 audio=1 storage=1`。随后服务端只读 status：taskId 仍为 `3b5c457e-208d-4620-8827-44beabfd1886`，`acknowledged:true`，新 bootId=`f3c88536ba2af149`，motion phase=`idle`、seq=1。**这证明真板经户外热点收到并确认存储同一探索任务，不再只是 HTTP 入队。**
+- 连续约 22 秒三次只读采样：同一 bootId 不变，seq=5→6→7，receivedAt 与 serverNow 接近，ACK 持续 true＝热点遥测连续上报且该窗口无重启。被动串口看到 `SCREEN kind=0 … 这是我想留下的话吗？`，说明板子处于本地原话确认相关屏；**不把它冒充三页探索任务显示验收**。
+- 当前边界：热点配网、真实任务 ACK、静止遥测已通过；真实摆臂、三页任务屏目视、真实录音回手账与真实三轮语音仍待家庭/用户物理操作，T5 总完成门保持未通过。

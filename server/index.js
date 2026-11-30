@@ -5,13 +5,16 @@ import {fileURLToPath} from 'node:url';
 import {THEME,nodeById,nodeStory,interestRank,feedbackSignals} from '../src/storyEngine.js';
 import {deviceRouter} from './device.js';
 import {queues} from './queueStore.js';
+import {attachLive,liveJournalRouter} from './live.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+try{process.loadEnvFile(path.join(root,'server/.env'));}catch{}
 const app=express();app.disable('x-powered-by');app.set('trust proxy',1);app.use(express.json({limit:'16kb'}));
 app.use('/api/device',deviceRouter);
 app.use('/api/voice',voiceRouter);
+app.use('/api/live',liveJournalRouter());
 const model=process.env.NATURE_ATOM_MODEL||'openai/gpt-5.6-luna';
 let calls=0;const limits=new Map();
-app.get('/api/health',(_,res)=>res.json({ok:true,aiConfigured:!!(process.env.AI_GATEWAY_API_KEY&&process.env.AI_GATEWAY_BASE_URL),asrConfigured:asrConfigured(),mode:'story-chain-v1'}));
+app.get('/api/health',(_,res)=>res.json({ok:true,aiConfigured:!!(process.env.AI_GATEWAY_API_KEY&&process.env.AI_GATEWAY_BASE_URL),asrConfigured:asrConfigured(),liveConfigured:!!(process.env.MOSS_API_KEY||process.env.DASHSCOPE_API_KEY),mode:'story-chain-v1'}));
 app.post('/api/story',async(req,res)=>{
  const {themeId,nodeId,guess,quote,feedback}=req.body||{};
  if(themeId!==THEME.id)return res.status(400).json({error:'未知主题。'});
@@ -58,4 +61,5 @@ app.use('/nature.mp3',express.static(path.join(root,'public/nature.mp3')));
 if(process.argv.includes('--production')){app.use(express.static(path.join(root,'dist')));app.get('/{*path}',(_,res)=>res.sendFile(path.join(root,'dist/index.html')));}
 else{const {createServer}=await import('vite');const vite=await createServer({root,server:{middlewareMode:true,allowedHosts:true},appType:'spa'});app.use(vite.middlewares);}
 app.use((error,req,res,next)=>res.status(400).json({error:'请求格式不正确，请缩短内容后重试。'}));
-app.listen(Number(process.env.PORT||5173),'0.0.0.0',error=>{if(error){console.error('Nature Atom server could not start: '+error.code);process.exitCode=1;return;}console.log('Nature Atom ready on port '+(process.env.PORT||5173));});
+const server=app.listen(Number(process.env.PORT||5173),'0.0.0.0',error=>{if(error){console.error('Nature Atom server could not start: '+error.code);process.exitCode=1;return;}console.log('Nature Atom ready on port '+(process.env.PORT||5173));});
+attachLive(server);

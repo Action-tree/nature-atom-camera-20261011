@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>自然原子 · 高山开机</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<main id="app" data-phase="boot">
+  <div class="backdrop" aria-hidden="true">
+    <div class="plate plate-night"></div>
+    <div class="plate plate-camp"></div>
+    <div class="plate plate-ridge"></div>
+    <div class="plate plate-valley"></div>
+  </div>
+  <div class="vignette" aria-hidden="true"></div>
+  <canvas id="world" aria-label="自然原子高山三维场景"></canvas>
+  <header class="hud">
+    <div class="brand"><span>自然原子</span><small>高山系列 01</small></div>
+    <button id="sound" type="button" aria-pressed="false" title="声音由程序实时合成">声音关</button>
+  </header>
+  <section id="copy" aria-live="polite"></section>
+  <button id="carabiner" class="hit" type="button" aria-label="按住主锁，松手进入高山"></button>
+  <button id="zipper" class="hit zipper" type="button" aria-label="上滑或点击打开帐篷" hidden><span class="pull" aria-hidden="true"></span></button>
+  <div class="replay-dock">
+    <button id="replay" class="replay" type="button" hidden>再看一眼山</button>
+    <button id="share" class="replay share" type="button" hidden>保存 / 分享</button>
+    <p id="share-status" role="status" hidden></p>
+  </div>
+  <div id="fallback" hidden>当前浏览器无法启动 WebGL。请开启硬件加速后重试。</div>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

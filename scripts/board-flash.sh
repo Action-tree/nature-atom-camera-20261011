@@ -3,8 +3,9 @@
 set -e
 PIO="$HOME/.platformio/penv/bin/python"
 WRAP="$(cd "$(dirname "$0")" && pwd)/pio-run.py"
-PORT="${1:-$(ls /dev/cu.usbmodem* 2>/dev/null | head -1)}"
-[ -z "$PORT" ] && { echo "未找到板子串口（cu.usbmodem*）。检查数据线/电源。"; exit 1; }
+PORT="${1:-}"
+[ -n "$PORT" ] || { echo "必须显式指定板子串口：bash scripts/board-flash.sh /dev/cu.usbmodem14401"; exit 1; }
+[ "$PORT" = "/dev/cu.usbmodem14401" ] || { echo "拒绝：只允许已核实的 ESP32 /dev/cu.usbmodem14401；不操作 14301"; exit 1; }
 [ -x "$PIO" ] || { echo "PlatformIO 未就绪：$PIO"; exit 1; }
 echo "烧录到 $PORT ..."
 cd "$(dirname "$0")/../firmware"

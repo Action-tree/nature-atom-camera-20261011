@@ -1,0 +1,5 @@
+import React from 'react';
+export function Bird({className='',variant='tern',...props}){return <svg className={className} viewBox="0 0 240 150" fill="none" aria-hidden="true" {...props}>{variant==='tern'?<>
+ <path d="M115 82C88 66 55 39 14 21C46 24 87 35 121 60C144 33 176 15 214 10C184 32 161 56 141 83L207 118L145 100L169 143L127 104C119 99 107 100 98 96L76 98L91 88C99 82 107 83 115 82Z" fill="currentColor"/>
+ <path d="M119 77C134 61 150 47 167 36L138 81L158 97L127 88Z" fill="#fff" opacity=".48"/><path d="M93 90L76 96L97 94Z" fill="#c96741"/>
+ </>:variant==='perch'?<><path d="M78 72C76 43 102 35 119 51C136 42 159 52 165 75C167 96 156 107 132 109L195 133L126 122L98 112C79 115 63 97 66 82L52 78L78 72Z" fill="currentColor"/><path d="M105 117L99 140M122 120L123 140M43 142H185" stroke="currentColor" strokeWidth="4"/></>:<><path d="M115 38C125 17 146 29 142 46L128 91L163 105L199 98L176 122L124 116L89 126L51 123L104 103L116 54L90 53Z" fill="currentColor"/><path d="M122 115L112 146M136 116L147 146" stroke="currentColor" strokeWidth="3"/></>}</svg>;}

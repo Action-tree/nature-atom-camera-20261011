@@ -26,21 +26,21 @@ const obs=await post(`/api/device/${code}/observations`,{taskId:pack.id,eventId,
 assert.equal(obs.status,200);
 const st=await fetch(base+`/api/device/${code}/status`).then(j);
 assert.equal(st.audio.find(a=>a.eventId===eventId).status,'confirmed');
-// 5) 无 feedback 基线：n9 首选项 n10；confirmed feedback(clue flight+风) → 确定性兴趣把 n19 排到首位
-const plain=await post('/api/story',{themeId:'arctic-tern',nodeId:'n9',guess:'S 形弯线',quote:'风从哪边来'}).then(j);
-assert.equal(plain.nextOptions[0].to,'n10','baseline keeps links order');
-const fed=await post('/api/story',{themeId:'arctic-tern',nodeId:'n9',guess:'S 形弯线',quote:'风从哪边来',feedback:{code,eventId}}).then(j);
-assert.equal(fed.nextOptions[0].to,'n19','confirmed feedback reorders next flag deterministically');
-assert.ok(fed.nextOptions.every(o=>nodeById('n9').links.some(l=>l.to===o.to)),'never invents targets');
-// 6) opened-novelty 真接线：n15 三链接同为 island 系（landing+3 平手）；pack.flags 标 n11 已打开
-//    → n11 减 1 落到末位、n16 居首（若 opened 未接线则平手按原序 n11 仍居首）。
-const pack2=storyPack(nodeById('n15'),{city:'模拟'},['n11']);
+// 5) 无 feedback 基线：n2 首选项 n3（links 原序）；confirmed feedback(clue flight) → 确定性兴趣把 n7（flock-vs-v 系）排到首位
+const plain=await post('/api/story',{themeId:'arctic-tern',nodeId:'n2',guess:'风从哪边来',quote:'风从哪边来'}).then(j);
+assert.equal(plain.nextOptions[0].to,'n3','baseline keeps links order');
+const fed=await post('/api/story',{themeId:'arctic-tern',nodeId:'n2',guess:'风从哪边来',quote:'风从哪边来',feedback:{code,eventId}}).then(j);
+assert.equal(fed.nextOptions[0].to,'n7','confirmed feedback reorders next flag deterministically');
+assert.ok(fed.nextOptions.every(o=>nodeById('n2').links.some(l=>l.to===o.to)),'never invents targets');
+// 6) opened-novelty 真接线：n2 三链接无 clue 平手时按原序 n3 居首；pack.flags 标 n3 已打开
+//    → clue change 给 n6（plumage-cap）+3，n3 opened 减 1 落后（若 opened 未接线则按原序仍 n3 居首）。
+const pack2=storyPack(nodeById('n2'),{city:'模拟'},['n3']);
 const q2=await post('/api/device/queue',{pack:pack2}).then(j);const code2=q2.code,ev2='sim-loop2-b';
 await fetch(base+`/api/device/${code2}/audio/${ev2}`,{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav()});
 await post(`/api/device/${code2}/audio/${ev2}/transcript`,{text:'先看看'});
-await post(`/api/device/${code2}/observations`,{taskId:pack2.id,eventId:ev2,quote:'先看看',clue:'landing',confirmed:true});
-const plain2=await post('/api/story',{themeId:'arctic-tern',nodeId:'n15',guess:'太远，逃不掉',quote:'先看看'}).then(j);
-assert.equal(plain2.nextOptions[0].to,'n11','baseline tie keeps n11 first');
-const fed2=await post('/api/story',{themeId:'arctic-tern',nodeId:'n15',guess:'太远，逃不掉',quote:'先看看',feedback:{code:code2,eventId:ev2}}).then(j);
-assert.equal(fed2.nextOptions[0].to,'n16','opened-novelty wired from pack.flags reorders n11→n16');
-console.log('PASS: loop-2 software leg over real HTTP (simulated queue) — upload→needs_transcript→400, adult transcript→review→400, child confirm→confirmed, feedback deterministically reorders n10→n19 (clue affinity) and n11→n16 (opened novelty from pack.flags), links-only.');
+await post(`/api/device/${code2}/observations`,{taskId:pack2.id,eventId:ev2,quote:'先看看',clue:'change',confirmed:true});
+const plain2=await post('/api/story',{themeId:'arctic-tern',nodeId:'n2',guess:'沿途吃什么',quote:'先看看'}).then(j);
+assert.equal(plain2.nextOptions[0].to,'n3','baseline keeps n3 first');
+const fed2=await post('/api/story',{themeId:'arctic-tern',nodeId:'n2',guess:'沿途吃什么',quote:'先看看',feedback:{code:code2,eventId:ev2}}).then(j);
+assert.equal(fed2.nextOptions[0].to,'n6','opened-novelty wired from pack.flags reorders n3→n6');
+console.log('PASS: loop-2 software leg over real HTTP (simulated queue) — upload→needs_transcript→400, adult transcript→review→400, child confirm→confirmed, feedback deterministically reorders n3→n7 (clue affinity) and n3→n6 (opened novelty from pack.flags), links-only.');

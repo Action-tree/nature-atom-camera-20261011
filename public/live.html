@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>回音石</title>
+<style>
+:root{--paper:#f6f2e9;--ink:#2b2620;--faint:#8a8175;--accent:#b3543a}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font-family:"PingFang SC","MiSans",sans-serif;display:flex;flex-direction:column;min-height:100dvh}
+header{padding:14px 20px 0;display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--faint)}
+#back{color:var(--faint);text-decoration:none}
+#minutes{font-variant-numeric:tabular-nums}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 24px;gap:14px}
+#stage{width:min(72vw,340px);aspect-ratio:1;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+#stage svg{width:100%;height:100%;opacity:.92;transition:opacity .5s}
+#stage.reveal svg{animation:reveal .8s ease}
+@keyframes reveal{from{opacity:0;transform:scale(.96)}to{opacity:.92;transform:none}}
+#caption{font-size:15px;color:var(--faint);letter-spacing:.06em;min-height:1.5em;text-align:center}
+#lines{width:100%;max-width:420px;display:flex;flex-direction:column;gap:6px;min-height:5.5em}
+.line{font-size:15px;line-height:1.6}
+.line.child{color:var(--faint)}
+.line.child::before{content:"孩子 · ";font-size:12px}
+.line.moss::before{content:"回音石 · ";font-size:12px;color:var(--accent)}
+footer{padding:16px 24px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px}
+#talk{border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:14px 44px;font-size:17px;letter-spacing:.15em;cursor:pointer}
+#talk.on{background:var(--ink);color:var(--paper)}
+#talk:disabled{opacity:.4;cursor:default}
+#hint{font-size:12px;color:var(--faint);text-align:center;line-height:1.7;white-space:pre-line}
+#signal{width:min(100%,420px);display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+#meter{grid-column:1/-1;height:3px;background:#ddd5c8;overflow:hidden;border-radius:3px}
+#mic-level{display:block;height:100%;width:0;background:var(--accent);transition:width .12s}
+#server-status{text-align:right}
+</style>
+</head>
+<body>
+<header><a id="back" href="/">← 回到自然原子</a><span>回音石在听</span><span id="minutes"></span></header>
+<main>
+ <div id="stage"></div>
+ <div id="caption">开口就行，不用按题目</div>
+ <div id="lines"><div class="line child" id="childLine"></div><div class="line moss" id="mossLine"></div></div>
+</main>
+<footer>
+ <button id="talk">开始听</button>
+ <div id="signal" role="status" aria-live="polite"><div id="meter" aria-hidden="true"><span id="mic-level"></span></div><span id="mic-status">麦克风待连接</span><span id="server-status">服务端待接收</span></div>
+ <div id="hint">话只留在家里这台电脑 · 按时长计费，聊完点结束</div>
+</footer>
+<script>
+const SIL={
+ tern:'<svg viewBox="0 0 200 200" fill="currentColor"><path d="M20 96 Q58 60 96 84 Q100 70 112 62 Q108 76 110 84 Q150 66 182 88 Q146 84 118 96 Q128 108 126 124 Q114 108 104 102 Q88 118 62 118 Q76 108 84 100 Q50 102 20 96 Z"/></svg>',
+ wind:'<svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><path d="M30 80 h80 q22 0 22 -18 q0 -16 -16 -16"/><path d="M24 108 h118 q24 0 24 20 q0 18 -18 18"/><path d="M40 136 h60 q18 0 18 14 q0 12 -14 12"/></svg>',
+ cloud:'<svg viewBox="0 0 200 200" fill="currentColor"><path d="M52 138 a26 26 0 0 1 4 -51 a34 34 0 0 1 64 -10 a24 24 0 0 1 30 23 a22 22 0 0 1 -6 43 l-92 0 a22 22 0 0 1 0 -5 z"/></svg>',
+ fire:'<svg viewBox="0 0 200 200" fill="currentColor"><path d="M100 30 Q118 62 132 84 Q146 106 146 128 a46 46 0 0 1 -92 0 q0 -20 14 -38 q4 12 12 16 q-2 -30 20 -76 z"/></svg>',
+ orion:'<svg viewBox="0 0 200 200" stroke="currentColor" fill="currentColor"><g stroke-width="2" opacity=".55"><path d="M70 50 L130 62 M70 50 L88 108 M130 62 L112 112 M88 108 L112 112 M88 108 L64 160 M112 112 L140 156"/></g><circle cx="70" cy="50" r="8"/><circle cx="130" cy="62" r="6"/><circle cx="88" cy="108" r="5"/><circle cx="100" cy="110" r="5"/><circle cx="112" cy="112" r="5"/><circle cx="64" cy="160" r="7"/><circle cx="140" cy="156" r="6"/></svg>',
+ feather:'<svg viewBox="0 0 200 200" fill="currentColor"><path d="M150 40 Q90 52 62 108 Q50 134 52 158 L46 166 L54 164 Q78 162 104 142 Q146 104 150 40 Z M62 150 Q96 118 138 62" /></svg>',
+ wave:'<svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><path d="M24 84 q20 -22 40 0 t40 0 t40 0 t40 0"/><path d="M24 116 q20 -22 40 0 t40 0 t40 0 t40 0"/><path d="M24 148 q20 -22 40 0 t40 0 t40 0 t40 0"/></svg>',
+ mountain:'<svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"><path d="M24 156 L84 60 L112 108 L136 72 L176 156 Z"/><path d="M64 118 h40 M52 138 h72" opacity=".5"/></svg>',
+};
+const back=document.getElementById('back');
+if(window.self!==window.top){back.style.display='none';}
+else{back.addEventListener('click',e=>{e.preventDefault();if(history.length>1)history.back();else location.href='/';});}
+const stage=document.getElementById('stage'),caption=document.getElementById('caption'),
+ childLine=document.getElementById('childLine'),mossLine=document.getElementById('mossLine'),
+ talk=document.getElementById('talk'),hint=document.getElementById('hint'),minutesEl=document.getElementById('minutes'),
+ micLevel=document.getElementById('mic-level'),micStatus=document.getElementById('mic-status'),serverStatus=document.getElementById('server-status');
+stage.innerHTML=SIL.tern;
+let ws=null,ctx=null,stream=null,workletNode=null,nextTime=0,active=new Set(),t0=0,tick=null,lastErr=null;
+let sentFrames=0,receivedBytes=0,connectionWatch=null,captureWatch=null,pendingContext=null;
+if(window.self!==window.top){
+ window.addEventListener('message',e=>{
+  if(e.origin!==location.origin||e.source!==window.parent)return;
+  if(e.data?.type==='context'){
+   pendingContext=e.data.context;
+   if(ws&&ws.readyState===1&&pendingContext){ws.send(JSON.stringify({action:'context',context:pendingContext}));pendingContext=null;}
+  }
+ });
+ parent.postMessage({type:'live.hello'},location.origin);
+}
+function show(subject,cap){stage.innerHTML=SIL[subject]||SIL.tern;stage.classList.remove('reveal');void stage.offsetWidth;stage.classList.add('reveal');caption.textContent=cap||'';}
+function stopPlayback(){for(const s of active){try{s.stop();}catch{}}active.clear();nextTime=0;}
+function playChunk(buf){
+ const i16=new Int16Array(buf),f=new Float32Array(i16.length);
+ for(let i=0;i<i16.length;i++)f[i]=i16[i]/32768;
+ const ab=ctx.createBuffer(1,f.length,24000);ab.copyToChannel(f,0);
+ const src=ctx.createBufferSource();src.buffer=ab;src.connect(ctx.destination);
+ const at=Math.max(ctx.currentTime,nextTime);src.start(at);nextTime=at+ab.duration;
+ active.add(src);src.onended=()=>active.delete(src);
+}
+const workletCode=`class P extends AudioWorkletProcessor{constructor(){super();this.buf=[];this.acc=0;}process(inputs){const ch=inputs[0]&&inputs[0][0];if(!ch)return true;const ratio=sampleRate/16000;for(let i=0;i<ch.length;i++){this.acc+=1;if(this.acc>=ratio){this.acc-=ratio;this.buf.push(ch[i]);}}while(this.buf.length>=1600){const out=new Int16Array(1600);for(let j=0;j<1600;j++){const s=Math.max(-1,Math.min(1,this.buf[j]));out[j]=s<0?s*32768:s*32767;}this.buf.splice(0,1600);this.port.postMessage(out.buffer,[out.buffer]);}return true;}}registerProcessor('pcm16',P);`;
+async function start(){
+ lastErr=null;t0=0;sentFrames=0;receivedBytes=0;talk.disabled=true;hint.textContent='正在连接…';
+ micLevel.style.width='0';micStatus.textContent='麦克风已请求';serverStatus.textContent='服务端待接收';
+ clearTimeout(connectionWatch);clearTimeout(captureWatch);
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+ }catch(e){hint.textContent='麦克风没打开：请在浏览器设置里允许麦克风，并用 localhost 或 https 打开本页。';talk.disabled=false;return;}
+ ctx=new (window.AudioContext||window.webkitAudioContext)();
+ await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([workletCode],{type:'text/javascript'})));
+ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live');
+ ws.binaryType='arraybuffer';
+ ws.onopen=()=>{if(pendingContext){ws.send(JSON.stringify({action:'context',context:pendingContext}));pendingContext=null;}};
+ connectionWatch=setTimeout(()=>{if(!t0&&ws)finish('连接等待超时：请检查服务状态后重试。');},10000);
+ ws.onmessage=async e=>{
+  if(e.data instanceof ArrayBuffer){playChunk(e.data);return;}
+  let ev;try{ev=JSON.parse(e.data);}catch{return;}
+  const d=ev.data||{};
+  switch(ev.action){
+   case 'live.ready':{
+    const srcNode=ctx.createMediaStreamSource(stream);
+    workletNode=new AudioWorkletNode(ctx,'pcm16');
+    workletNode.port.onmessage=ev2=>{
+     const pcm=new Int16Array(ev2.data);let sum=0;for(let i=0;i<pcm.length;i+=16){const v=pcm[i]/32768;sum+=v*v;}
+     const rms=Math.sqrt(sum/Math.max(1,Math.ceil(pcm.length/16)));micLevel.style.width=Math.min(100,Math.round(rms*400))+'%';
+     if(ws&&ws.readyState===1){ws.send(ev2.data);sentFrames++;micStatus.textContent='已发送 '+sentFrames+' 帧';}
+    };
+    srcNode.connect(workletNode);
+    // Chrome 需要把处理节点接到音频图终点，但不把本地麦克风回放到扬声器。
+    const sink=ctx.createGain();sink.gain.value=0;workletNode.connect(sink);sink.connect(ctx.destination);
+    captureWatch=setTimeout(()=>{if(!sentFrames&&ws)hint.textContent='已连接，但没有收到麦克风声音：请检查输入设备，或结束后重试。';},8000);
+    talk.disabled=false;talk.textContent='结束';talk.classList.add('on');
+    hint.textContent='在听，随时说 · 说完不用按任何键';
+    t0=Date.now();clearTimeout(connectionWatch);tick=setInterval(()=>{minutesEl.textContent='约 '+((Date.now()-t0)/60000).toFixed(1)+' 分钟';},1000);
+    break;}
+   case 'audio.received':receivedBytes=d.bytes||0;serverStatus.textContent='已收到 '+receivedBytes+' 字节';break;
+   case 'screen.show':show(d.subject,d.caption);break;
+   case 'explore.action':if(window.self!==window.top)parent.postMessage({type:'explore.action',data:d},location.origin);break;
+   case 'input.transcript.updated':case 'input.transcript.done':childLine.textContent=d.text||'';break;
+   case 'output.transcript.updated':case 'output.transcript.done':mossLine.textContent=d.text||'';break;
+   case 'response.audio.stop':case 'response.interrupted':stopPlayback();break;
+   case 'live.closed':finish('聊了约 '+d.minutes+' 分钟，话已留在家里手账。');break;
+   case 'error':
+    if(d.error?.code==='no_key')lastErr='还没配钥匙：把阿里云 DASHSCOPE_API_KEY（和之前 ASR 同一把，或 MOSS_API_KEY）写进 server/.env 再重启。';
+    else lastErr='出错了：'+(d.error?.message||'未知');
+    hint.textContent=lastErr;
+    break;
+  }
+ };
+ ws.onclose=()=>finish('连接已断开。');
+ ws.onerror=()=>{hint.textContent='连不上 server，请确认 dev server 在跑。';};
+}
+function finish(msg){
+ clearInterval(tick);tick=null;clearTimeout(connectionWatch);clearTimeout(captureWatch);t0=0;
+ stopPlayback();
+ if(workletNode){try{workletNode.disconnect();}catch{}}
+ if(stream){for(const t of stream.getTracks())t.stop();stream=null;}
+ if(ws){try{ws.onclose=null;ws.close();}catch{}ws=null;}
+ if(ctx){try{ctx.close();}catch{}ctx=null;}
+ talk.disabled=false;talk.textContent='开始听';talk.classList.remove('on');
+ hint.textContent=lastErr||msg||'话只留在家里这台电脑 · 按时长计费，聊完点结束';
+ lastErr=null;
+}
+talk.addEventListener('click',()=>{
+ if(ws){try{ws.send(JSON.stringify({action:'bye'}));}catch{}finish('已结束，手账已留存。');}
+ else start();
+});
+// 打开即听：进入本页（含应用内覆盖层）自动开始连接，无需再点一次。
+// 麦克风已授权时直接开聊；未授权会弹权限询问；被拒则保留按钮手动重试。
+start();
+</script>
+</body>
+</html>

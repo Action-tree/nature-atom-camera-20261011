@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,renameSync,rmSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const DATA_FILE=process.env.NATURE_ATOM_QUEUE_FILE||join(dirname(fileURLToPath(import.meta.url)),'data','queues.json');
@@ -14,9 +14,10 @@ function loadQueues(){
  }catch{return new Map();}
 }
 export function saveQueues(){
+ const tmp=`${DATA_FILE}.${process.pid}.tmp`;
  try{
   mkdirSync(dirname(DATA_FILE),{recursive:true});
   const out={};for(const [code,q] of queues){out[code]={...q,audio:q.audio?[...q.audio.values()].map(a=>({...a,wav:a.wav?a.wav.toString('base64'):null})):undefined};}
-  writeFileSync(DATA_FILE,JSON.stringify(out));
- }catch{}
+  writeFileSync(tmp,JSON.stringify(out));renameSync(tmp,DATA_FILE);return true;
+ }catch{try{rmSync(tmp,{force:true});}catch{}return false;}
 }

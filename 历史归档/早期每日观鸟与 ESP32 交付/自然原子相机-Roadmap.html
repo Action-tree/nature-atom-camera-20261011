@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自然原子相机 · 产品化 Roadmap</title>
+<style>
+:root{--bg:#fafaf7;--card:#fff;--accent:#2d6a4f;--accent-light:#d8f3dc;--text:#1b1b1b;--muted:#6b7280;--border:#e5e7eb;--warm:#f59e0b;--warm-light:#fef3c7;--now:#c96741}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);line-height:1.7;padding:0 16px}
+.container{max-width:860px;margin:0 auto;padding:40px 0 80px}
+h1{font-size:26px;color:var(--accent);margin-bottom:6px}
+.subtitle{font-size:14px;color:var(--muted);border-bottom:1px solid var(--border);padding-bottom:20px;margin-bottom:32px}
+.north-star{background:var(--accent-light);border-radius:12px;padding:20px 24px;margin-bottom:14px}
+.north-star h2{font-size:15px;color:var(--accent);margin-bottom:8px}
+.north-star p{font-size:14px}
+.core-loop{background:#fff;border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin-bottom:40px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.core-loop b{font-size:14px;margin-right:8px;color:var(--accent)}
+.loop-step{background:var(--accent-light);border-radius:8px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--accent)}
+.loop-arrow{color:var(--muted);font-size:13px}
+.loop-note{width:100%;font-size:12px;color:var(--muted);margin-top:8px}
+.phase{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px 32px;margin-bottom:28px;position:relative}
+.phase.now{border:2px solid var(--now)}
+.phase-tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 12px;border-radius:20px;margin-bottom:10px}
+.tag-p0{background:#fde8dd;color:#a24a17}.tag-p1{background:var(--accent-light);color:var(--accent)}
+.tag-p2{background:#ede9fe;color:#5b21b6}.tag-p3{background:#e0f2fe;color:#075985}
+.tag-cont{background:var(--warm-light);color:#92400e}
+.now-badge{position:absolute;top:20px;right:24px;background:var(--now);color:#fff;font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px}
+.phase h3{font-size:20px;margin-bottom:4px}
+.phase .dates{font-size:13px;color:var(--muted);margin-bottom:14px}
+.block-label{font-size:13px;font-weight:600;color:var(--accent);margin:14px 0 6px}
+.block{font-size:14px;padding-left:12px;border-left:3px solid var(--accent-light)}
+.gate{background:var(--warm-light);border-left:3px solid var(--warm);padding:10px 16px;border-radius:0 8px 8px 0;font-size:14px;margin-top:14px}
+.gate b,.kill b{color:#92400e}
+.kill{background:#fef2f2;border-left:3px solid #dc2626;padding:10px 16px;border-radius:0 8px 8px 0;font-size:13px;margin-top:10px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.split>div{background:#f0fdf4;border-radius:8px;padding:12px 16px;font-size:13px}
+.split b{color:var(--accent);display:block;margin-bottom:4px;font-size:13px}
+.checklist{font-size:14px;list-style:none;margin-top:6px}
+.checklist li{padding-left:26px;position:relative;margin-bottom:5px}
+.checklist li:before{content:"☐";position:absolute;left:0;color:var(--accent)}
+.checklist li.done:before{content:"☑";color:var(--accent)}
+.footnote{text-align:center;color:var(--muted);font-size:12px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border)}
+@media(max-width:620px){.split{grid-template-columns:1fr}.phase{padding:22px}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>自然原子相机 · 产品化 Roadmap</h1>
+<p class="subtitle">家庭户外遛娃 × 自然科普 × AI 回音 · 工程视图 v1.0 / 2026.10.13<br>来源：自动工作流方法论（极小核心/杀希望机制）+ 本周实战计划</p>
+
+<div class="north-star">
+  <h2>北极星（不变的）</h2>
+  <p>鼓励「人」真正去户外；「身体」担任真实世界的传感器；让 AI 更理解人与自然的「对话」。真实世界与产品世界的链接线 = <b>极小核心能力闭环 × 家庭户外遛娃微痛点</b>——每一阶段都必须能回答：这周解决了遛娃时的哪个真实空白。</p>
+</div>
+
+<div class="core-loop">
+  <b>极小核心闭环</b>
+  <span class="loop-step">观察</span><span class="loop-arrow">→</span>
+  <span class="loop-step">表达</span><span class="loop-arrow">→</span>
+  <span class="loop-step">确认</span><span class="loop-arrow">→</span>
+  <span class="loop-step">回音</span><span class="loop-arrow">→</span>
+  <span class="loop-step">显影</span>
+  <span class="loop-note">孩子的确认权永远最大；AI 只写回音，不掌过关权。每个 Phase 的功能都必须落在这个环上，环外的事默认不做。</span>
+</div>
+
+<!-- Phase 0 -->
+<div class="phase now">
+  <span class="now-badge">我们在这里</span>
+  <span class="phase-tag tag-p0">PHASE 0</span>
+  <h3>时间约束验证 · 每日观鸟闭环走通</h3>
+  <p class="dates">2026-10-13（二）→ 10-16（五）· 周五=时间约束，非路演</p>
+  <div class="block-label">目标</div>
+  <div class="block">一条链真实可用：扫码进入 → 选问题 → 离屏观察 → 说一句话 → 转写确认 → 回音刻印 → 路牌显影 → 带走下一问。分级：L1 手机闭环必达 / L2 墨水屏三帧 / L3 AI 实时回音（403 不解除则知识卡模式 + 诚实说明）。</div>
+  <ul class="checklist">
+    <li class="done">周二：地图点位跳转交互（已验证）；AI 403 诊断</li>
+    <li>周三：内容日——三生境任务包 × 燕鸥故事线；板子 20 分钟点亮窗口</li>
+    <li>周四：带芮宝真实走一局（彩排即素材，产出 C 类观察卡）</li>
+    <li>周五 11:00 冻结 → 自用验收，记录四问结果与边界</li>
+  </ul>
+  <div class="gate"><b>验收门</b>：孩子的原话被确认后改变了下一步；没遇见鸟/断网能继续；芮宝愿意带走一个问题。</div>
+  <div class="split">
+    <div><b>你负责</b>A 类书页照片（燕鸥页+城市三宝，页码入镜）、真实走一局、场地条件确认</div>
+    <div><b>AI 总装</b>AI 管道诊断、板端三帧、公网部署、按卡点修复</div>
+  </div>
+</div>
+
+<!-- Phase 1 -->
+<div class="phase">
+  <span class="phase-tag tag-p1">PHASE 1</span>
+  <h3>闭环固化 + 知识管线 v1</h3>
+  <p class="dates">2026-10-17 → 10-30 · 两周</p>
+  <div class="block-label">目标</div>
+  <div class="block">从"演示能走"到"每天想走"：五动词（听/看/比/连/问）× 三生境（阳台/楼下/公园）内容包成型；KP-1 管线最小版跑通（源登记→提取→你确认→被引用→用后改卡）；KP-2 首批 8-12 张鸟种卡入库。</div>
+  <ul class="checklist">
+    <li>SOURCES 迁移为机读 registry（类型/证据等级/边界三字段）</li>
+    <li>首批事实卡走完全链：提取→确认→入库→被一局真实引用</li>
+    <li>一次用后反馈真的改动了一张卡</li>
+    <li>声音暗房本地化：城市三宝 + 你听感比喻入卡</li>
+  </ul>
+  <div class="gate"><b>验收门</b>：连续 3 个真实户外早晨自然使用（不是测试心态）；四刻印集齐≥2 块路牌。</div>
+  <div class="kill"><b>杀希望</b>：两周内真实使用 <3 次 → 不是加功能，是回头检查"离屏观察"这步是否太重（门槛降不到阳台 30 秒就重来）。</div>
+</div>
+
+<!-- Phase 2 -->
+<div class="phase">
+  <span class="phase-tag tag-p2">PHASE 2</span>
+  <h3>硬件阅读端达标 · 第二块屏幕成立</h3>
+  <p class="dates">2026-10-31 → 11 月中</p>
+  <div class="block-label">目标</div>
+  <div class="block">墨水屏从"能点亮"到"敢天天用"：复用中士帧契约（800×480/1-bit/seq 轮询/缺字校验），来信帧/任务帧/路牌帧稳定切换，按键翻页，板子做手机的安静阅读端（不为板子加收音依赖）。</div>
+  <ul class="checklist">
+    <li>缺字校验进内容发布流程（字库缺字静默跳字=上届实坑）</li>
+    <li>板端 AP / SD 预制帧三级兜底演练</li>
+    <li>挂件/桌面形态定稿（3D 外壳资产已有基础）</li>
+  </ul>
+  <div class="gate"><b>验收门</b>：板端连续一周晨间显示不出错；家人不看手机也能完成"读来信→出门"。</div>
+  <div class="kill"><b>杀希望</b>：单次调试超 2 小时仍闪屏/丢帧 → 冻结硬件投入，回到手机 + 纸质路牌打印，硬件只做静态展示。</div>
+</div>
+
+<!-- Phase 3 -->
+<div class="phase">
+  <span class="phase-tag tag-p3">PHASE 3</span>
+  <h3>AI 能力上线 · 可联网、可检索、有记忆、可进化</h3>
+  <p class="dates">2026-11 月中 → 12 月</p>
+  <div class="block-label">目标</div>
+  <div class="block">AI 从"知识卡回音"升级为"有据回音"：网关解除后实时回音上线；检索增强（只引已确认卡片）；跨局记忆（孩子的历史确认原话带回下一局）；进化=卡片质量迭代（用后反馈改卡），不是模型自由度。</div>
+  <ul class="checklist">
+    <li>实时回音通（网关 403 解除或换直连）</li>
+    <li>下一问带回机制：新局第一句引用上局确认原话</li>
+    <li>季节位置示意接入（燕鸥 10 月在南大洋，标注非实时）</li>
+    <li>eBird 类实时源评估（缓存+降级+边界）</li>
+  </ul>
+  <div class="gate"><b>验收门</b>：孩子的话改变下一步的比率可统计；跨局带回时孩子有"它记得我"的反应。</div>
+  <div class="kill"><b>杀希望</b>：AI 回音若在 3 次真实使用中出现编造（补写孩子没说的见闻）→ 回退知识卡模式，该能力不进家庭场景。</div>
+</div>
+
+<!-- 持续线 -->
+<div class="phase">
+  <span class="phase-tag tag-cont">持续线</span>
+  <h3>产品化验证 · 从自用到被看见</h3>
+  <p class="dates">与各 Phase 并行 · 每周一次复盘</p>
+  <div class="block-label">原则（来自自动工作流，不因工程推进而丢弃）</div>
+  <div class="block">
+    ① 入口反转：先让人「阅」（看路牌/听回音），再引导「记」——阅是获客，记是留存，被看见是复购。<br>
+    ② 每周回答终极检查：这周有没有真实使用？有没有同时做三件以上的事？最小一件事是什么？<br>
+    ③ 家人不是产品经理：看芮宝真实做了什么，不问"这个好不好"。
+  </div>
+  <div class="gate"><b>验收门</b>：每 2 周一次真实场景记录（照片/原话），积攒"孩子的话→路牌部件"案例库——这是未来一切传播的原料。</div>
+</div>
+
+<div class="footnote">
+  自然原子相机 Roadmap v1.0 · 与《周五Demo作战计划》《核心能力知识点》《素材收集规范》配套使用<br>
+  机制不变量：孩子的确认权最大 · AI 只写回音 · 每个事实可指回证据 · 不把示意冒充实时
+</div>
+
+</div>
+</body>
+</html>

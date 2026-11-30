@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16333b">
+<title>两个夏天 · 一只燕鸥的一年</title>
+<style>
+:root{
+  --ink:#16333b; --ink-soft:#4d6b71; --ink-faint:#8aa0a3;
+  --paper:#fbfcfa; --base:#f3f6f4;
+  --tern:#d4663f; --tern-deep:#b4502f;
+  --sea:#2f6f7e; --ice:#cfe3e6; --sun:#e6a94e; --sky:#e3eef0;
+  --line:#d8e2df;
+  --atmo-top:#f6e7c8; --atmo-bot:#eef3ef;
+  --serif:"Songti SC","Source Han Serif SC","Noto Serif CJK SC","STSong",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --frame:480px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  font-family:var(--sans);color:var(--ink);background:#e7ece9;
+  line-height:1.7;-webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+/* ambient atmosphere behind the app frame */
+.atmo{position:fixed;inset:0;z-index:0;
+  background:linear-gradient(178deg,var(--atmo-top),var(--atmo-bot));
+  transition:background .2s linear;}
+.app{position:relative;z-index:1;max-width:var(--frame);margin:0 auto;
+  min-height:100vh;background:transparent;
+  box-shadow:0 0 0 1px rgba(22,51,59,.05),0 30px 80px -20px rgba(22,51,59,.28);}
+@media(min-width:520px){body{padding:28px 0}.app{border-radius:30px;overflow:hidden;min-height:calc(100vh - 56px)}}
+
+/* top progress hairline */
+.progress{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:var(--frame);height:3px;z-index:40;background:rgba(22,51,59,.06)}
+.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sun),var(--tern),var(--sea));transition:width .1s linear}
+@media(min-width:520px){.progress{top:28px;border-radius:30px 30px 0 0}}
+
+/* migration spine rail */
+.spine{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:var(--frame);height:100vh;z-index:30;pointer-events:none}
+.spine svg{position:absolute;left:14px;top:0;height:100%;width:52px;overflow:visible}
+.spine .route-bg{fill:none;stroke:rgba(22,51,59,.10);stroke-width:2}
+.spine .route-fg{fill:none;stroke:var(--tern);stroke-width:2.4;stroke-linecap:round}
+.spine .tick{stroke:rgba(22,51,59,.22);stroke-width:1.4}
+.spine .tick-label{font-family:var(--mono);font-size:8.5px;fill:var(--ink-faint);letter-spacing:.02em}
+.spine .tern-marker{transition:transform .12s linear}
+.km-chip{position:absolute;left:10px;bottom:22px;font-family:var(--mono);font-size:11px;
+  background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:5px 10px 5px 8px;
+  color:var(--ink);box-shadow:0 4px 14px -6px rgba(22,51,59,.3);display:flex;align-items:center;gap:6px}
+.km-chip b{color:var(--tern-deep);font-weight:600}
+.km-chip .dot{width:6px;height:6px;border-radius:50%;background:var(--tern);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.4;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+
+/* content column offset from spine */
+.flow{padding:0 22px 0 78px}
+@media(max-width:400px){.flow{padding:0 16px 0 66px}.hero{padding-left:66px;padding-right:16px}footer{padding-left:66px;padding-right:16px}.spine svg{left:8px;width:46px}}
+
+/* hero */
+.hero{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:64px 22px 48px 78px;position:relative}
+.hero .scene svg{display:block;width:100%;height:auto}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--tern-deep);text-transform:uppercase;margin-bottom:20px}
+.hero h1{font-family:var(--serif);font-weight:600;font-size:clamp(40px,12vw,58px);line-height:1.12;letter-spacing:.01em;margin-bottom:8px}
+.hero h1 .accent{color:var(--tern-deep)}
+.hero .sub{font-family:var(--serif);font-size:18px;color:var(--ink-soft);margin:14px 0 26px;line-height:1.85}
+.hero .scene{margin:8px -6px 26px;filter:drop-shadow(0 18px 30px rgba(22,51,59,.16))}
+.hero .lede{font-family:var(--serif);font-size:17px;line-height:2;color:var(--ink)}
+.hero .lede em{font-style:normal;color:var(--tern-deep);font-weight:600}
+.scroll-cue{margin-top:34px;display:inline-flex;align-items:center;gap:10px;font-size:14px;color:var(--sea);font-weight:500}
+.scroll-cue .arrow{display:inline-block;animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+.year-teaser{margin-top:22px;font-family:var(--mono);font-size:12px;color:var(--ink-faint)}
+.year-teaser b{color:var(--ink);font-size:15px}
+
+/* story space */
+.space{padding:52px 0 8px;position:relative}
+.space .lat{font-family:var(--mono);font-size:11px;color:var(--sea);letter-spacing:.04em;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.space .lat::before{content:"";width:18px;height:1px;background:var(--sea);opacity:.5}
+.space .place{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--ink-faint);text-transform:uppercase;margin-bottom:8px}
+.space h2{font-family:var(--serif);font-weight:600;font-size:clamp(26px,7.4vw,33px);line-height:1.28;margin-bottom:18px;letter-spacing:.01em}
+.space .art{margin:6px -4px 22px;border-radius:18px;overflow:hidden;background:var(--paper);border:1px solid var(--line);box-shadow:0 14px 34px -18px rgba(22,51,59,.3)}
+.space .art svg{display:block;width:100%;height:auto}
+.prose{font-family:var(--serif);font-size:17px;line-height:2.02;color:var(--ink);margin-bottom:16px}
+.prose+.prose{margin-top:-4px}
+.prose em{font-style:normal;color:var(--tern-deep);font-weight:600}
+.prose .whisper{color:var(--ink-soft)}
+
+/* scientist aside — woven fact, not a quiz */
+.fact{background:linear-gradient(180deg,#f4f8f6,#eef4f1);border:1px solid var(--line);border-left:3px solid var(--sea);
+  border-radius:12px;padding:14px 16px;margin:20px 0;font-size:14px;line-height:1.75;color:var(--ink-soft)}
+.fact .tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--sea);display:block;margin-bottom:6px}
+.fact b{color:var(--ink);font-weight:600}
+.fact .src{font-family:var(--mono);font-size:10px;color:var(--ink-faint);margin-top:8px;display:block}
+
+/* imagination aside — opens space */
+.imagine{border:1px dashed var(--ice);background:rgba(207,227,230,.18);border-radius:14px;padding:16px 18px;margin:20px 0;
+  font-family:var(--serif);font-size:15.5px;line-height:1.95;color:var(--ink-soft)}
+.imagine .tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--sea);display:block;margin-bottom:8px}
+.imagine em{font-style:normal;color:var(--ink);font-weight:600}
+
+/* voice prompt — gentle invitation, deferred */
+.prompt{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;margin:24px 0 8px;
+  box-shadow:0 10px 26px -16px rgba(22,51,59,.3);cursor:pointer;transition:transform .25s,box-shadow .25s}
+.prompt:hover{transform:translateY(-2px);box-shadow:0 16px 34px -16px rgba(22,51,59,.36)}
+.prompt .q{font-family:var(--serif);font-size:16.5px;line-height:1.7;color:var(--ink);display:flex;gap:12px;align-items:flex-start}
+.prompt .q .mic{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--tern);color:#fff;display:grid;place-items:center;margin-top:2px}
+.prompt .hint{font-size:12.5px;color:var(--ink-faint);margin-top:12px;padding-left:42px;display:flex;align-items:center;gap:6px}
+.prompt .say{margin-top:14px;margin-left:42px;display:none}
+.prompt.open .say{display:block}
+.prompt .say button{font-family:var(--sans);font-size:13.5px;font-weight:600;color:#fff;background:var(--sea);border:none;border-radius:22px;padding:9px 18px;cursor:pointer}
+.prompt .say button:active{transform:scale(.97)}
+.prompt .say .later{font-size:12px;color:var(--ink-faint);margin-top:10px;line-height:1.6}
+
+/* south hinge */
+.hinge{text-align:center;padding:40px 0 8px}
+.hinge .flip{font-family:var(--serif);font-size:22px;color:var(--sea);font-weight:600;line-height:1.6}
+.hinge .flip small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--ink-faint);margin-top:8px;font-weight:400}
+
+/* closing */
+.closing{padding:60px 0 40px;text-align:left}
+.closing .loop{font-family:var(--serif);font-size:clamp(28px,8vw,38px);font-weight:600;line-height:1.3;margin-bottom:20px}
+.closing .loop .accent{color:var(--tern-deep)}
+.closing .total{font-family:var(--mono);font-size:13px;color:var(--ink-soft);background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:22px 0;line-height:1.9}
+.closing .total b{font-size:26px;color:var(--tern-deep);display:block;margin-bottom:4px}
+.closing .out{font-family:var(--serif);font-size:17px;line-height:2;color:var(--ink);margin:22px 0}
+.closing .safety{font-size:12.5px;color:var(--ink-faint);line-height:1.7;border-top:1px solid var(--line);padding-top:16px;margin-top:24px}
+footer{padding:28px 22px 40px 78px;font-size:11.5px;color:var(--ink-faint);line-height:1.8}
+footer .motto{font-family:var(--serif);font-size:14px;color:var(--ink-soft);margin-bottom:10px}
+footer a{color:var(--sea);text-decoration:none}
+
+/* reveal */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+.reveal.d1{transition-delay:.08s}.reveal.d2{transition-delay:.16s}.reveal.d3{transition-delay:.24s}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);z-index:60;
+  background:var(--ink);color:#fff;font-size:13px;padding:12px 20px;border-radius:24px;opacity:0;pointer-events:none;
+  transition:opacity .3s,transform .3s;max-width:88%;text-align:center;box-shadow:0 12px 30px -10px rgba(22,51,59,.5)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .scroll-cue .arrow,.km-chip .dot{animation:none}
+  .spine .tern-marker{transition:none}
+  *{transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="atmo" aria-hidden="true"></div>
+<div class="progress" aria-hidden="true"><i id="bar"></i></div>
+
+<div class="spine" aria-hidden="true">
+  <svg viewBox="0 0 52 800" preserveAspectRatio="none">
+    <path id="routeBg" class="route-bg" d="M30 30 C 18 130, 40 210, 28 300 C 18 380, 42 450, 30 540 C 20 620, 38 700, 30 770"/>
+    <path id="routeFg" class="route-fg" d="M30 30 C 18 130, 40 210, 28 300 C 18 380, 42 450, 30 540 C 20 620, 38 700, 30 770"/>
+    <g id="ticks"></g>
+    <g id="ternMarker" class="tern-marker">
+      <g transform="translate(-11,-8) scale(0.09)">
+        <path d="M115 82C88 66 55 39 14 21C46 24 87 35 121 60C144 33 176 15 214 10C184 32 161 56 141 83L207 118L145 100L169 143L127 104C119 99 107 100 98 96L76 98L91 88C99 82 107 83 115 82Z" fill="#16333b"/>
+        <path d="M93 90L76 96L97 94Z" fill="#d4663f"/>
+      </g>
+    </g>
+  </svg>
+  <div class="km-chip"><span class="dot"></span><span><b id="km">0</b> km · <span id="lat">71°N</span></span></div>
+</div>
+
+<div class="app">
+  <!-- HERO -->
+  <header class="hero flow">
+    <div class="eyebrow reveal in">NATURE ATOM · 回音石</div>
+    <h1 class="reveal in d1">两个<span class="accent">夏天</span></h1>
+    <p class="sub reveal in d2">一只北极燕鸥的一年，<br>不是日历上的一圈。</p>
+    <div class="scene reveal in d2">
+      <svg viewBox="0 0 440 260" role="img" aria-label="北极浮冰边缘，一只燕鸥站在冰上，低低的午夜太阳">
+        <defs>
+          <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f7e6c4"/><stop offset="1" stop-color="#e9f1ee"/>
+          </linearGradient>
+          <linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#bcd7d8"/><stop offset="1" stop-color="#9cc2c6"/>
+          </linearGradient>
+        </defs>
+        <rect width="440" height="260" fill="url(#skyG)"/>
+        <circle cx="330" cy="120" r="46" fill="#f0c060" opacity=".9"/>
+        <circle cx="330" cy="120" r="62" fill="#f0c060" opacity=".18"/>
+        <rect y="170" width="440" height="90" fill="url(#seaG)"/>
+        <path d="M0 178 Q 60 172 120 178 T 240 178 T 360 178 T 480 178" fill="none" stroke="#e7f1f0" stroke-width="2" opacity=".7"/>
+        <path d="M0 196 Q 70 190 140 196 T 280 196 T 420 196" fill="none" stroke="#e7f1f0" stroke-width="1.6" opacity=".5"/>
+        <!-- ice floes -->
+        <path d="M-10 210 L70 196 L150 208 L120 232 L20 236 Z" fill="#f4f8f6" stroke="#d3e2e0" stroke-width="1.5"/>
+        <path d="M180 214 L250 204 L300 216 L270 234 L200 232 Z" fill="#eef4f2" stroke="#d3e2e0" stroke-width="1.5"/>
+        <path d="M330 220 L410 210 L460 224 L420 240 L350 238 Z" fill="#f4f8f6" stroke="#d3e2e0" stroke-width="1.5"/>
+        <!-- perched tern -->
+        <g transform="translate(96,150)">
+          <path d="M2 40 C 0 18, 22 8, 38 16 C 52 6, 74 12, 80 30 C 84 46, 72 56, 50 56 L 96 74 L 46 64 L 24 58 C 8 60, -2 50, 2 40 Z" fill="#16333b"/>
+          <path d="M40 18 C 50 12, 62 14, 66 22 L 50 26 Z" fill="#fbfcfa" opacity=".85"/>
+          <path d="M78 28 L 96 32 L 78 36 Z" fill="#d4663f"/>
+          <circle cx="68" cy="24" r="2.4" fill="#fbfcfa"/>
+          <path d="M40 58 L 38 78 M 52 58 L 54 78" stroke="#d4663f" stroke-width="2.6" stroke-linecap="round"/>
+        </g>
+        <!-- distant flying terns -->
+        <path d="M250 70 q 8 -7 16 0 q 8 -7 16 0" fill="none" stroke="#16333b" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+        <path d="M290 92 q 6 -5 12 0 q 6 -5 12 0" fill="none" stroke="#16333b" stroke-width="1.8" stroke-linecap="round" opacity=".4"/>
+      </svg>
+    </div>
+    <p class="lede reveal in d3">北极的夏天快要结束了。一只燕鸥站在浮冰边上，它的孩子已经会飞。风从南边来——它要出发了。它要去追<em>另一个正在开始的夏天</em>。</p>
+    <div class="scroll-cue reveal in d3">跟着它，往南飞 <span class="arrow">↓</span></div>
+    <div class="year-teaser reveal in d3">这一年，它大约要飞 <b>70,900</b> 公里</div>
+  </header>
+
+  <main class="flow">
+    <!-- 1 出发 -->
+    <section class="space" data-lat="71°N" data-km="0">
+      <div class="lat reveal">71°N · 北方繁殖地</div>
+      <div class="place reveal">出发 · 浮冰边缘</div>
+      <h2 class="reveal d1">它不是怕冷才走</h2>
+      <div class="art reveal d1">
+        <svg viewBox="0 0 440 220" role="img" aria-label="地轴倾斜示意，北方夏天与南方夏天">
+          <rect width="440" height="220" fill="#f7efe0"/>
+          <circle cx="120" cy="110" r="58" fill="#e9f1ee" stroke="#cfe0dc" stroke-width="1.5"/>
+          <ellipse cx="120" cy="110" rx="58" ry="20" fill="none" stroke="#bcd0cc" stroke-width="1.2"/>
+          <line x1="98" y1="40" x2="142" y2="180" stroke="#d4663f" stroke-width="2.4" stroke-linecap="round"/>
+          <text x="150" y="44" font-family="monospace" font-size="11" fill="#b4502f">地轴歪着</text>
+          <circle cx="330" cy="110" r="30" fill="#f0c060"/>
+          <g stroke="#e6a94e" stroke-width="2" stroke-linecap="round" opacity=".7">
+            <line x1="330" y1="60" x2="330" y2="48"/><line x1="330" y1="160" x2="330" y2="172"/>
+            <line x1="280" y1="110" x2="268" y2="110"/><line x1="380" y1="110" x2="392" y2="110"/>
+          </g>
+          <path d="M178 96 Q 250 70 296 96" fill="none" stroke="#2f6f7e" stroke-width="1.6" stroke-dasharray="4 5"/>
+          <text x="196" y="66" font-family="monospace" font-size="10.5" fill="#2f6f7e">追着太阳</text>
+          <text x="86" y="200" font-family="monospace" font-size="10.5" fill="#4d6b71">北半球 · 夏</text>
+          <text x="300" y="200" font-family="monospace" font-size="10.5" fill="#4d6b71">南半球 · 夏</text>
+        </svg>
+      </div>
+      <p class="prose reveal d2">它出生在北方最短的那个夏天。这里太阳不肯落山，浮冰边上挤满了鸟。可白天一天天短下去，海要结冰了。</p>
+      <p class="prose reveal d2">它不是「怕冷」才走——它是去追另一个正在开始的夏天。<span class="whisper">地球另一头，南极的白天正越来越长。</span></p>
+      <div class="fact reveal d2">
+        <span class="tag">科学家说</span>
+        南北半球季节相反，是因为<b>地轴倾斜着绕太阳公转</b>，不是「离太阳更近」。北方入冬时，南方迎来夏季与较长的白昼。
+        <span class="src">来源：地轴与公转 · 教学示意</span>
+      </div>
+      <div class="prompt reveal d3" role="button" tabindex="0" aria-expanded="false">
+        <div class="q"><span class="mic">●</span><span>如果你要出很远的门，你最想先弄清楚什么——吃的、歇脚的，还是风？</span></div>
+        <div class="hint">轻点这里，把话头接住 ›</div>
+        <div class="say"><button type="button">说给回音石听</button><div class="later">这句话先记在心里。语音全量收录随后由 FreeNote 接入，慢慢长成你们家的亲子语料库。</div></div>
+      </div>
+    </section>
+
+    <!-- 2 海上慢下来 -->
+    <section class="space" data-lat="47°N" data-km="9000">
+      <div class="lat reveal">47°N · 北大西洋</div>
+      <div class="place reveal">一片无名的海</div>
+      <h2 class="reveal d1">飞了那么远，它却慢了下来</h2>
+      <div class="art reveal d1">
+        <svg viewBox="0 0 440 220" role="img" aria-label="开阔海面上燕鸥盘旋叼鱼，停歇补给">
+          <rect width="440" height="220" fill="#e4efee"/>
+          <rect y="120" width="440" height="100" fill="#bcd7d8"/>
+          <path d="M0 128 Q 55 120 110 128 T 220 128 T 330 128 T 440 128" fill="none" stroke="#e7f1f0" stroke-width="2"/>
+          <path d="M0 150 Q 60 142 120 150 T 240 150 T 360 150 T 480 150" fill="none" stroke="#d6e7e6" stroke-width="1.6"/>
+          <path d="M0 176 Q 70 168 140 176 T 280 176 T 420 176" fill="none" stroke="#d6e7e6" stroke-width="1.4" opacity=".7"/>
+          <g transform="translate(150,40)">
+            <path d="M40 30 C 20 16, 0 6, -22 0 C 4 4, 26 14, 44 28 C 60 12, 82 4, 104 2 C 82 16, 64 30, 52 44 L 88 62 L 50 50 L 64 74 L 40 52 C 34 48, 26 48, 20 46 L 6 48 L 18 40 C 26 34, 34 32, 40 30 Z" fill="#16333b"/>
+            <path d="M22 36 L 6 42 L 24 40 Z" fill="#d4663f"/>
+          </g>
+          <path d="M300 150 q 5 -8 12 -2 q -2 8 -12 2" fill="#2f6f7e"/>
+          <path d="M330 168 q 5 -8 12 -2 q -2 8 -12 2" fill="#2f6f7e" opacity=".7"/>
+          <circle cx="356" cy="58" r="26" fill="#fbfcfa" stroke="#cfe0dc" stroke-width="1.5"/>
+          <text x="356" y="55" text-anchor="middle" font-family="monospace" font-size="15" fill="#b4502f" font-weight="bold">25</text>
+          <text x="356" y="70" text-anchor="middle" font-family="monospace" font-size="9" fill="#4d6b71">天</text>
+        </svg>
+      </div>
+      <p class="prose reveal d2">不是累坏了，是这片海值得停。它在这一带海面盘旋、叼鱼，一停就是大约<em>二十五天</em>。</p>
+      <p class="prose reveal d2">远行不是一口气憋到底——<span class="whisper">休息和补给，也是路的一部分。</span>没有海岸，没有地标，它怎么知道自己停在了「对的那片海」？科学家还在问这个问题。</p>
+      <div class="fact reveal d2">
+        <span class="tag">科学家说</span>
+        追踪样本在北大西洋一片海域停歇，平均约 <b>24.6 天</b>。停歇是留在一片海域活动觅食，不是坐在石头上。鸟怎样在海上导航，仍是开放的科学问题。
+        <span class="src">来源：格陵兰／冰岛繁殖鸟追踪样本</span>
+      </div>
+      <div class="prompt reveal d3" role="button" tabindex="0" aria-expanded="false">
+        <div class="q"><span class="mic">●</span><span>给这片没有名字的海上补给站，起一个你的名字。</span></div>
+        <div class="hint">轻点这里，把话头接住 ›</div>
+        <div class="say"><button type="button">说给回音石听</button><div class="later">名字会先留在你心里。等语音收录接入，它会被记进你们家的语料库。</div></div>
+      </div>
+    </section>
+
+    <!-- 3 路分两边 -->
+    <section class="space" data-lat="14°N" data-km="20000">
+      <div class="lat reveal">14°N · 佛得角以南</div>
+      <div class="place reveal">同伴的影子分开了</div>
+      <h2 class="reveal d1">最短的直线，未必最省力</h2>
+      <div class="art reveal d1">
+        <svg viewBox="0 0 440 220" role="img" aria-label="两条分开的南下路线，非洲岸线与巴西岸线">
+          <rect width="440" height="220" fill="#eaf2ef"/>
+          <path d="M210 20 C 200 60, 150 90, 120 150 C 108 176, 100 196, 96 210" fill="none" stroke="#2f6f7e" stroke-width="2.4" stroke-dasharray="2 6" stroke-linecap="round"/>
+          <path d="M210 20 C 224 60, 280 92, 312 150 C 326 176, 334 196, 338 210" fill="none" stroke="#d4663f" stroke-width="2.4" stroke-dasharray="2 6" stroke-linecap="round"/>
+          <g transform="translate(196,8) scale(0.12)"><path d="M115 82C88 66 55 39 14 21C46 24 87 35 121 60C144 33 176 15 214 10C184 32 161 56 141 83L207 118L145 100L169 143L127 104C119 99 107 100 98 96L76 98L91 88C99 82 107 83 115 82Z" fill="#16333b"/><path d="M93 90L76 96L97 94Z" fill="#d4663f"/></g>
+          <text x="60" y="120" font-family="monospace" font-size="11" fill="#2f6f7e">非洲岸线</text>
+          <text x="60" y="136" font-family="monospace" font-size="10" fill="#8aa0a3">7 只</text>
+          <text x="320" y="120" font-family="monospace" font-size="11" fill="#b4502f">巴西岸线</text>
+          <text x="320" y="136" font-family="monospace" font-size="10" fill="#8aa0a3">4 只</text>
+        </svg>
+      </div>
+      <p class="prose reveal d2">到了更南边，十一只鸟里，七只贴着非洲岸线走，四只偏向巴西东岸。没有谁对谁错——风不一样，鱼不一样，每只鸟的路就不一样。</p>
+      <div class="fact reveal d2">
+        <span class="tag">科学家说</span>
+        11 只样本在 9 月离开停歇区，<b>7 只沿非洲、4 只沿巴西</b>南下。这是个体差异，不是永远的比例。本局故事陪它走非洲这一边。
+        <span class="src">来源：追踪样本 · 路线为研究启发示意</span>
+      </div>
+      <div class="prompt reveal d3" role="button" tabindex="0" aria-expanded="false">
+        <div class="q"><span class="mic">●</span><span>这一次，你想陪它看哪一边——非洲，还是巴西？</span></div>
+        <div class="hint">轻点这里，把话头接住 ›</div>
+        <div class="say"><button type="button">说给回音石听</button><div class="later">你的选择会决定下一段故事往哪边长。语音交互接入后，回音石会顺着你的话动态推荐。</div></div>
+      </div>
+    </section>
+
+    <!-- 4 风养活海 -->
+    <section class="space" data-lat="25°S" data-km="33000">
+      <div class="lat reveal">25°S · 本格拉海域</div>
+      <div class="place reveal">看不见的风</div>
+      <h2 class="reveal d1">风，把深处的食物翻上来</h2>
+      <div class="art reveal d1">
+        <svg viewBox="0 0 440 230" role="img" aria-label="上升流：风推走表层水，深层营养盐上涌，养活鱼和鸟">
+          <rect width="440" height="230" fill="#e2eeec"/>
+          <rect y="90" width="440" height="140" fill="#a9cbcd"/>
+          <rect y="160" width="440" height="70" fill="#7fb0b5"/>
+          <path d="M40 40 q 30 -10 60 0 q 30 10 60 0" fill="none" stroke="#2f6f7e" stroke-width="2" stroke-linecap="round"/>
+          <path d="M50 56 q 30 -10 60 0 q 30 10 60 0" fill="none" stroke="#2f6f7e" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>
+          <text x="180" y="44" font-family="monospace" font-size="11" fill="#2f6f7e">风 →</text>
+          <path d="M70 96 L 200 96" stroke="#e7f1f0" stroke-width="2" stroke-dasharray="3 5"/>
+          <path d="M120 210 C 118 170, 122 140, 120 100" fill="none" stroke="#f0c060" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M120 100 l -6 12 l 12 0 Z" fill="#f0c060"/>
+          <text x="132" y="180" font-family="monospace" font-size="10" fill="#b4502f">营养盐上涌</text>
+          <circle cx="250" cy="130" r="3" fill="#f0c060"/><circle cx="270" cy="146" r="2.4" fill="#f0c060"/><circle cx="290" cy="126" r="2.8" fill="#f0c060"/>
+          <path d="M300 150 q 8 -6 16 0 q -8 6 -16 0" fill="#16333b"/><circle cx="314" cy="149" r="1.4" fill="#fbfcfa"/>
+          <path d="M340 168 q 8 -6 16 0 q -8 6 -16 0" fill="#16333b" opacity=".8"/>
+          <g transform="translate(330,30) scale(0.1)"><path d="M115 82C88 66 55 39 14 21C46 24 87 35 121 60C144 33 176 15 214 10C184 32 161 56 141 83L207 118L145 100L169 143L127 104C119 99 107 100 98 96L76 98L91 88C99 82 107 83 115 82Z" fill="#16333b"/><path d="M93 90L76 96L97 94Z" fill="#d4663f"/></g>
+        </svg>
+      </div>
+      <p class="prose reveal d2">风把表层海水推离海岸，深处的营养盐涌上来，养活浮游生物，养活鱼，养活鸟，也养活岸边的人。</p>
+      <p class="prose reveal d2">原来一片海热不热闹，是<em>风</em>说了算。<span class="whisper">鸟和人在同一张餐桌上吃饭。</span></p>
+      <div class="fact reveal d2">
+        <span class="tag">科学家说</span>
+        这是<b>本格拉上升流</b>：风 → 表层离岸 → 深层上涌 → 浮游生物 → 鱼 → 海鸟。海鸟与人类渔业都依赖这片海的生产力。
+        <span class="src">来源：海洋生产力 · 简化解释</span>
+      </div>
+      <div class="imagine reveal d3">
+        <span class="tag">空间想象 · 没有海岸的海</span>
+        大西洋里还有一片<em>马尾藻海</em>——没有岸，只有四条洋流围出来的、漂浮的草原。鳗鲡游几千公里，只为回到这片没有墙的房间产卵。
+      </div>
+      <div class="prompt reveal d3" role="button" tabindex="0" aria-expanded="false">
+        <div class="q"><span class="mic">●</span><span>鸟和人都要这片海里的鱼。你想留下一条什么约定？</span></div>
+        <div class="hint">轻点这里，把话头接住 ›</div>
+        <div class="say"><button type="button">说给回音石听</button><div class="later">约定让路牌不只指向远方，也提醒我们怎样与别的生命相处。</div></div>
+      </div>
+    </section>
+
+    <!-- south hinge -->
+    <div class="hinge reveal">
+      <div class="flip">它飞过了赤道，<br>飞进了第二个夏天。<small>65°S · 威德尔海 · 南方的夏天</small></div>
+    </div>
+
+    <!-- 5 冰下食堂 -->
+    <section class="space" data-lat="65°S" data-km="46000">
+      <div class="lat reveal">65°S · 威德尔海</div>
+      <div class="place reveal">南极的夏天</div>
+      <h2 class="reveal d1">冰下面，藏着整个南方的食堂</h2>
+      <div class="art reveal d1">
+        <svg viewBox="0 0 440 230" role="img" aria-label="海冰 underside，磷虾群，企鹅海豹鲸依赖它">
+          <rect width="440" height="230" fill="#dce9ef"/>
+          <path d="M0 0 L440 0 L440 54 L380 66 L300 52 L220 68 L140 54 L60 66 L0 56 Z" fill="#f4f8f6" stroke="#cfe0dc" stroke-width="1.5"/>
+          <rect y="70" width="440" height="160" fill="#a9c6d2"/>
+          <g fill="#d4663f" opacity=".85">
+            <path d="M120 120 q 6 -4 12 0 q -2 5 -12 0"/><path d="M150 140 q 6 -4 12 0 q -2 5 -12 0"/>
+            <path d="M180 116 q 6 -4 12 0 q -2 5 -12 0"/><path d="M210 150 q 6 -4 12 0 q -2 5 -12 0"/>
+            <path d="M240 128 q 6 -4 12 0 q -2 5 -12 0"/><path d="M160 170 q 6 -4 12 0 q -2 5 -12 0"/>
+            <path d="M270 160 q 6 -4 12 0 q -2 5 -12 0"/><path d="M130 188 q 6 -4 12 0 q -2 5 -12 0"/>
+          </g>
+          <text x="300" y="120" font-family="monospace" font-size="11" fill="#b4502f">磷虾</text>
+          <!-- penguin -->
+          <g transform="translate(40,150)"><ellipse cx="14" cy="22" rx="12" ry="20" fill="#16333b"/><ellipse cx="14" cy="26" rx="7" ry="14" fill="#fbfcfa"/><circle cx="14" cy="6" r="8" fill="#16333b"/><path d="M14 8 l 7 3 l -7 2 Z" fill="#e6a94e"/></g>
+          <!-- whale -->
+          <path d="M330 190 C 350 176, 392 176, 410 190 C 400 200, 350 202, 330 190 Z" fill="#2f6f7e"/><path d="M408 188 l 16 -8 l -4 14 Z" fill="#2f6f7e"/>
+          <g transform="translate(300,30) scale(0.1)"><path d="M115 82C88 66 55 39 14 21C46 24 87 35 121 60C144 33 176 15 214 10C184 32 161 56 141 83L207 118L145 100L169 143L127 104C119 99 107 100 98 96L76 98L91 88C99 82 107 83 115 82Z" fill="#16333b"/><path d="M93 90L76 96L97 94Z" fill="#d4663f"/></g>
+        </svg>
+      </div>
+      <p class="prose reveal d2">它终于到了地球的另一个夏天。冰下面，藏着整个南方的食堂——<em>磷虾</em>。小小的、虾一样的身体，啃着浮游植物，又被企鹅、海豹、鲸一口口吃掉。</p>
+      <p class="prose reveal d2">整片南大洋的热闹，都压在这些小身体上。<span class="whisper">它在这里，度过北方的整个冬天。</span></p>
+      <div class="fact reveal d2">
+        <span class="tag">科学家说</span>
+        南极磷虾是南大洋食物网的<b>关键种</b>：企鹅、海豹、鲸都依赖它。海冰与它的生命周期相关。威德尔海一带是燕鸥的越冬海域。
+        <span class="src">来源：澳大利亚南极局 · 磷虾食物网</span>
+      </div>
+      <div class="prompt reveal d3" role="button" tabindex="0" aria-expanded="false">
+        <div class="q"><span class="mic">●</span><span>你见过最小的东西，撑起过最大的热闹吗？</span></div>
+        <div class="hint">轻点这里，把话头接住 ›</div>
+        <div class="say"><button type="button">说给回音石听</button><div class="later">小身体撑起大食物网——这句话，值得记进手账。</div></div>
+      </div>
+    </section>
+
+    <!-- 6 回家走弯路 -->
+    <section class="space" data-lat="40°N" data-km="60000">
+      <div class="lat reveal">40°N · 大西洋北返</div>
+      <div class="place reveal">回家的路弯弯的</div>
+      <h2 class="reveal d1">它不是迷路，是在借风</h2>
+      <div class="art reveal d1">
+        <svg viewBox="0 0 440 230" role="img" aria-label="大西洋上的S形北返路线，帆船借同一片风">
+          <rect width="440" height="230" fill="#e6efeb"/>
+          <path d="M120 210 C 60 160, 200 130, 150 90 C 110 58, 250 40, 300 24" fill="none" stroke="#d4663f" stroke-width="2.6" stroke-linecap="round"/>
+          <text x="40" y="120" font-family="monospace" font-size="13" fill="#b4502f" font-weight="bold">S</text>
+          <g stroke="#2f6f7e" stroke-width="1.6" stroke-linecap="round" opacity=".6">
+            <path d="M300 80 q 20 -6 40 0"/><path d="M310 96 q 20 -6 40 0"/><path d="M320 112 q 20 -6 40 0"/>
+          </g>
+          <text x="300" y="140" font-family="monospace" font-size="10" fill="#2f6f7e">盛行风</text>
+          <!-- sail ship -->
+          <g transform="translate(330,170)">
+            <path d="M0 30 L 60 30 L 50 44 L 10 44 Z" fill="#16333b"/>
+            <line x1="30" y1="30" x2="30" y2="-6" stroke="#16333b" stroke-width="2"/>
+            <path d="M30 -4 L 30 26 L 8 26 Z" fill="#fbfcfa" stroke="#cfe0dc" stroke-width="1"/>
+            <path d="M32 -2 L 32 26 L 52 26 Z" fill="#e6a94e" opacity=".85"/>
+          </g>
+          <g transform="translate(150,16) scale(0.1)"><path d="M115 82C88 66 55 39 14 21C46 24 87 35 121 60C144 33 176 15 214 10C184 32 161 56 141 83L207 118L145 100L169 143L127 104C119 99 107 100 98 96L76 98L91 88C99 82 107 83 115 82Z" fill="#16333b"/><path d="M93 90L76 96L97 94Z" fill="#d4663f"/></g>
+        </svg>
+      </div>
+      <p class="prose reveal d2">北方的夏天又在等它了。回家的路弯弯的，画出一个巨大的 <em>S</em>。它在借风——盛行风怎么吹，路就怎么弯。借风，比硬飞省力。</p>
+      <p class="prose reveal d2">几百年前，帆船借的是同一片风，横渡了大西洋。<span class="whisper">鸟和船，读的是同一本风的书。</span></p>
+      <div class="fact reveal d2">
+        <span class="tag">科学家说</span>
+        北返航线在大西洋上呈 <b>S 形</b>，与盛行风系统相应；最短直线未必最合适。赤道附近的稳定东风（贸易风）曾助帆船横渡。鸟借风与船借风是同一物理，但鸟的导航仍是科学问题。
+        <span class="src">来源：追踪研究 · NOAA 贸易风 · 教学示意</span>
+      </div>
+      <div class="imagine reveal d3">
+        <span class="tag">空间想象 · 另一片海</span>
+        太平洋里有一座真的「鲁滨逊岛」——水手 Selkirk 被放逐四年多，他的故事启发了笛福。<em>远，本身就是一种围墙。</em>那是另一片海，不在这一趟大西洋航迹里。
+      </div>
+      <div class="prompt reveal d3" role="button" tabindex="0" aria-expanded="false">
+        <div class="q"><span class="mic">●</span><span>你感受过的一次顺风，是什么样子？</span></div>
+        <div class="hint">轻点这里，把话头接住 ›</div>
+        <div class="say"><button type="button">说给回音石听</button><div class="later">顺风或逆风，都是身体记住的事。说出来，回音石替你留着。</div></div>
+      </div>
+    </section>
+
+    <!-- closing -->
+    <section class="closing" data-lat="71°N" data-km="70900">
+      <div class="lat reveal">回到 71°N · 回到身边</div>
+      <h2 class="loop reveal d1">飞完这一年，<br>故事<span class="accent">没有结束</span>。</h2>
+      <div class="total reveal d2">
+        <b>≈ 70,900 公里</b>
+        11 只追踪样本的年度往返平均，约等于绕地球赤道 1.77 圈。每只鸟的路与距离都不同——这是样本平均，不是定额。
+      </div>
+      <p class="out reveal d2">它把一个问题留给了你：下一次走到户外——不用去北极，就从<em style="font-style:normal;color:var(--tern-deep);font-weight:600">窗外、小区、河边</em>开始——你想带着哪一个问题去观察？</p>
+      <p class="out reveal d3" style="color:var(--ink-soft);font-size:15.5px">时间、环境、动作，留下一个你下次还能再比较的发现。户外的逻辑，等你们真的走出去再展开；那时它仍是这条故事线的一段，而不是另一个菜单。</p>
+      <div class="prompt reveal d3" role="button" tabindex="0" aria-expanded="false">
+        <div class="q"><span class="mic">●</span><span>下一次出发，你想带着哪一个问题？</span></div>
+        <div class="hint">轻点这里，把话头接住 ›</div>
+        <div class="say"><button type="button">说给回音石听</button><div class="later">从科学家的记录，到你的观察。这一句，是下一段故事的种子。</div></div>
+      </div>
+      <p class="safety reveal">与同行大人在一起；不追逐、不投喂、不播放鸟叫引鸟；远离水边。这是阅读与想象，不需要立刻出门。</p>
+    </section>
+  </main>
+
+  <footer class="flow">
+    <div class="motto">身体去感受，回音石来记住。</div>
+    事实有来源，想象有边界。路线是研究启发的教学示意，不是 GPS 轨迹；数字来自研究记录，不是现场测量。故事为原创游戏，不逐字复制任何版权读物。<br>
+    回音石 · NATURE ATOM Demo · 语音全量收录与实时交互随后接入。
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var routeFg = document.getElementById('routeFg');
+  var routeBg = document.getElementById('routeBg');
+  var marker = document.getElementById('ternMarker');
+  var ticksG = document.getElementById('ticks');
+  var bar = document.getElementById('bar');
+  var kmEl = document.getElementById('km');
+  var latEl = document.getElementById('lat');
+  var atmo = document.querySelector('.atmo');
+  var len = routeFg.getTotalLength();
+  routeFg.style.strokeDasharray = len;
+  routeFg.style.strokeDashoffset = len;
+
+  // latitude ticks along the spine (true route latitudes)
+  var lats = [['71°N',0],['47°N',.16],['14°N',.32],['25°S',.5],['34°S',.6],['65°S',.72],['40°N',.88],['71°N',1]];
+  lats.forEach(function(t){
+    var p = routeFg.getPointAtLength(t[1]*len);
+    var ln = document.createElementNS('http://www.w3.org/2000/svg','line');
+    ln.setAttribute('class','tick');ln.setAttribute('x1',p.x-5);ln.setAttribute('x2',p.x+5);ln.setAttribute('y1',p.y);ln.setAttribute('y2',p.y);
+    ticksG.appendChild(ln);
+  });
+  var latVals=[71,47,14,-25,-34,-65,40,71],latFr=[0,.16,.32,.5,.6,.72,.88,1];
+  function latAt(p){
+    var i=0;while(i<latFr.length-2 && p>latFr[i+1])i++;
+    var t=(p-latFr[i])/(latFr[i+1]-latFr[i]);t=Math.max(0,Math.min(1,t));
+    var v=latVals[i]+(latVals[i+1]-latVals[i])*t;
+    return Math.abs(Math.round(v))+'°'+(v>=0?'N':'S');
+  }
+
+  // atmosphere keyframes: arctic gold -> ocean teal -> antarctic ice -> return
+  var stops = [
+    [0.00,[246,231,200],[238,243,239]],
+    [0.30,[220,235,233],[238,244,242]],
+    [0.55,[214,230,238],[238,244,246]],
+    [0.80,[226,236,230],[242,245,240]],
+    [1.00,[243,246,244],[243,246,244]]
+  ];
+  function lerp(a,b,t){return Math.round(a+(b-a)*t);}
+  function atmoAt(p){
+    var i=0;while(i<stops.length-2 && p>stops[i+1][0])i++;
+    var s0=stops[i],s1=stops[i+1];var t=(p-s0[0])/(s1[0]-s0[0]);t=Math.max(0,Math.min(1,t));
+    var top=s0[1].map(function(v,k){return lerp(v,s1[1][k],t);});
+    var bot=s0[2].map(function(v,k){return lerp(v,s1[2][k],t);});
+    atmo.style.setProperty('--atmo-top','rgb('+top.join(',')+')');
+    atmo.style.setProperty('--atmo-bot','rgb('+bot.join(',')+')');
+  }
+
+  function progress(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    return max>0 ? Math.max(0,Math.min(1,h.scrollTop/max)) : 0;
+  }
+  var ticking=false;
+  function update(){
+    ticking=false;
+    var p = progress();
+    bar.style.width = (p*100)+'%';
+    routeFg.style.strokeDashoffset = len*(1-p);
+    var pt = routeFg.getPointAtLength(p*len);
+    marker.style.transform = 'translate('+pt.x+'px,'+pt.y+'px)';
+    kmEl.textContent = Math.round(p*70900).toLocaleString('en-US');
+    latEl.textContent = latAt(p);
+    atmoAt(p);
+  }
+  function onScroll(){if(!ticking){ticking=true;requestAnimationFrame(update);}}
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',onScroll);
+  update();
+
+  // reveal on enter
+  var reveals = document.querySelectorAll('.reveal:not(.in)');
+  if(reduce || !('IntersectionObserver' in window)){
+    reveals.forEach(function(el){el.classList.add('in');});
+  }else{
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
+    },{threshold:.12,rootMargin:'0px 0px -8% 0px'});
+    reveals.forEach(function(el){io.observe(el);});
+  }
+
+  // voice prompt — gentle, deferred (no blocking transcription)
+  var toast = document.getElementById('toast'),toastT;
+  function showToast(msg){toast.textContent=msg;toast.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){toast.classList.remove('show');},2600);}
+  document.querySelectorAll('.prompt').forEach(function(card){
+    function toggle(){var open=card.classList.toggle('open');card.setAttribute('aria-expanded',open?'true':'false');}
+    card.addEventListener('click',function(e){if(e.target.closest('.say button'))return;toggle();});
+    card.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});
+    var btn=card.querySelector('.say button');
+    if(btn)btn.addEventListener('click',function(e){e.stopPropagation();showToast('这句话先记在心里 · 语音收录随后由 FreeNote 接入');});
+  });
+})();
+</script>
+</body>
+</html>

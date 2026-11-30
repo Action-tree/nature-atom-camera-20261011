@@ -7,7 +7,6 @@ export const SOURCES = [
  {id:'clock',label:'英国皇家格林尼治博物馆 · 航海钟',url:'https://www.rmg.co.uk/royal-observatory/attractions/john-harrisons-marine-timekeepers',note:'海上准确计时帮助航海者确定经度；这是人类航海史，不能当作鸟类导航的解释。'},
  {id:'ocean',label:'NASA Earthdata · 本格拉上升流',url:'https://www.earthdata.nasa.gov/data/instruments/czcs/classic-scenes/benguela-upwelling-zone',note:'风驱动沿岸上升流，深层海水带来营养物质，支持海洋食物网。'},
  {id:'cape',label:'Cape Point · 灯塔历史',url:'https://capepoint.co.za/about/',note:'灯塔帮助海上航行；海雾影响旧灯塔的可见度。地区故事，不宣称燕鸥在灯塔停留。'},
- {id:'endurance',label:'剑桥极地博物馆 · 坚忍号远征',url:'https://www.spri.cam.ac.uk/museum/shackleton/expeditions/endurance/',note:'坚忍号 1915 年在威德尔海被浮冰困住并沉没，28 名队员最终生还。'},
  {id:'bolt',label:'世界田联 · 博尔特 9.58 秒',url:'https://worldathletics.org/news/news/bolt-again-958-world-record-in-berlin-updat',note:'2009 年柏林男子 100 米 9.58 秒；平均速度，不是瞬时峰值。'},
  {id:'shanghai',label:'Shanghai Birding · 上海城市观鸟',url:'https://www.shanghaibirding.com/sites/urban-shanghai/',note:'区域鸟类参考；具体公园、季节与当天是否出现仍需实地观察。'},
  {id:'book',label:'《何以为鸟：西布利的鸟类世界》· 家庭阅读',url:null,note:'David Allen Sibley 著，中国国家地理出版。科学事实来自家庭共读口述；故事文字为原创儿童化转述，不逐字复制书页。竞速页给出走鹃约 32、郊狼约 64、鸵鸟最高约 97 km/h。'},
