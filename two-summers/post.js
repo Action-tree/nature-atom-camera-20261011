@@ -100,14 +100,19 @@ export async function openPost(onChange) {
    events.set(e.id,e);save();onChange();
    if(teamed){await sync();if(!ack.has(e.id)&&syncState==='online')await sync()}
  }
- function join(){teamed=true;save();onChange();void sync()}
+ function join(){teamed=true;save();history.replaceState(null,'',location.pathname+location.search+'#f='+room);onChange();void sync()}
  async function link(day){
    join();
    const h=new URLSearchParams({f:room,d:String(day)});
    const all=ordered();
    // An invitation can cross a blocked network. Prioritize this day's and the newest letters.
    const sel=[...new Map([...all.filter(e=>e.day===day).slice(-3),...all.slice(-4)].map(e=>[e.id,e])).values()];
-   if(sel.length) h.set('p',await seal(sel.slice(-5),'letter-link-v1'));
+   const recent=sel.slice(-5);
+   while(recent.length) {
+     h.set('p',await seal(recent,'letter-link-v1'));
+     if((location.origin+location.pathname+'#'+h).length<=1900 || recent.length===1)break;
+     recent.shift();
+   }
    return location.origin+location.pathname+'#'+h;
  }
  const current=incoming.get('d')?Number(incoming.get('d')):today();

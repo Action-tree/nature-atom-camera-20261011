@@ -5,17 +5,26 @@ const make=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefine
 const pad=n=>String(n).padStart(2,'0');
 let post,journey,day,station=0,painted='',clockDay=today(),shareDay;
 const indexFor=d=>((d-post.start)%mornings.length+mornings.length)%mornings.length;
+function activity(d){
+ const elapsed=Math.max(0,d-post.start);
+ if(elapsed<mornings.length)return mornings[elapsed];
+ const record=journey.days[(elapsed-mornings.length)%journey.days.length];
+ const lead='翻到 G1 的 '+record.date+'。'+(record.lon==null?'这天没有可用经度。':'这天的经度估计为 '+Math.abs(record.lon)+'°'+(record.lon>=0?'E。':'W。'));
+ if(record.lat==null)return {kind:'line',title:'只收到半个坐标，你会怎样画这只鸟？',lead,options:['在经线上找一找','钉一个准确的点'],correct:0,fact:'研究数据保留了位置的不确定性。缺少纬度，不能给小鸟画一个确定的点。',invite:'今天你只给我半条线索，让我猜窗外的东西。',src:'航线'};
+ const north=record.lat>=0;
+ return {kind:'route',title:'翻开这天的记录，小鸟飞到了哪一半地球？',lead:lead+' 纬度估计为 '+Math.abs(record.lat)+'°'+(north?'N。':'S。'),options:['北半球','南半球'],correct:north?0:1,fact:'这是光照记录器估出来的位置。再拨开地图里的逐日记录，能看看前后几天发生了什么。',invite:'如果能给这一天飞行的小鸟寄一幅窗景，你会画什么？',src:'航线'};
+}
 function openDialog(id){const el=$(id);if(!el.open)el.showModal()}
 document.querySelectorAll('dialog .x').forEach(btn=>btn.onclick=()=>btn.closest('dialog').close());
 for(const dlg of document.querySelectorAll('dialog')) dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}});
 function showStation(n){
- station=Math.max(0,Math.min(5,n));
+ station=((n%6)+6)%6;
  const s=journey.stops[station];
  $('place').textContent=stations[station];$('stamp').textContent=s.date.replaceAll('-','.');
  $('mapcount').textContent='G1 · '+pad(station+1)+' / 06';
  $('bird').src='art/tern'+[0,1,2,1,2,0][station]+'.webp';
  $('map').src='art/map'+station+'.png';$('map').alt=s.label+'。'+s.fact;
- $('prev').disabled=station===0;$('next').disabled=station===5;
+ 
  for(const [i,dot] of [...$('dots').children].entries()) dot.setAttribute('aria-current',i===station?'true':'false');
 }
 function atlasDetail(){
@@ -40,7 +49,7 @@ function drawTracks(host,jump){
 function insertAudio(el){const a=make('audio');a.controls=true;a.preload='none';a.src='art/tern-call.mp3';a.setAttribute('aria-label','播放加拿大实录的北极燕鸥鸣声');el.append(a)}
 function refresh(){
  if(!post||day===undefined)return;
- const q=mornings[indexFor(day)],all=post.ordered(),items=all.filter(e=>e.day===day),mine=items.find(e=>e.type==='pick'&&e.author===post.author);
+ const q=activity(day),all=post.ordered(),items=all.filter(e=>e.day===day),mine=items.find(e=>e.type==='pick'&&e.author===post.author);
  const teammates=new Set(all.filter(e=>e.author!==post.author).map(e=>e.author));
  $('familyMark').textContent=teammates.size?'和家人同行':post.status.teamed?'两地共玩':'';
  $('dateline').textContent=(day===today()?'今日鸟谜':'那天的鸟谜')+' · '+dateOf(day).slice(5).replace('-',' / ');
@@ -60,6 +69,10 @@ function refresh(){
    }
  }
  $('mailtitle').textContent=q.invite;
+ const earlier=all.filter(e=>e.type==='note'&&e.day<day).at(-1);
+ const trail=$('memory');trail.replaceChildren();if(earlier){
+   const b=make('button','上次捎来的线索 · '+earlier.value,'text');b.onclick=()=>{day=earlier.day;refresh();$('mailtitle').scrollIntoView()};trail.append(b);
+ }
  const records=$('letters');records.replaceChildren();
  if(!mine&&items.some(e=>e.type==='pick'&&e.author!==post.author))records.append(make('p','家人已经猜了。选完就能对答案。','fine'));
  for(const e of items.filter(e=>e.type==='note')){
@@ -75,7 +88,7 @@ function historyView(){
  if(groups.size===0)area.append(make('p','猜一道鸟谜或写一句话，这里就会留下第一页。'));
  for(const [date,events] of [...groups.entries()].sort((a,b)=>b[0]-a[0])){
    const note=events.filter(e=>e.type==='note').at(-1);
-   const btn=make('button',dateOf(date)+' · '+mornings[indexFor(date)].title,'pastday');btn.append(make('small',note?note.value:events.filter(e=>e.type==='pick').length+' 份答案'));
+   const btn=make('button',dateOf(date)+' · '+activity(date).title,'pastday');btn.append(make('small',note?note.value:events.filter(e=>e.type==='pick').length+' 份答案'));
    btn.onclick=()=>{day=date;refresh();$('historyDialog').close();$('game').scrollIntoView()};area.append(btn);
  }
 }
@@ -98,15 +111,15 @@ $('how').onclick=sharing;$('give').onclick=sharing;$('invite').onclick=deliver;
 $('history').onclick=()=>{historyView();openDialog('historyDialog')};$('returnToday').firstElementChild.onclick=()=>{day=today();refresh()};
 $('form').onsubmit=async e=>{e.preventDefault();const value=$('words').value.trim();if(!value){$('words').focus();return}
  const btn=$('send');btn.disabled=true;const intendedDay=day;
- try{await post.add('note',value,intendedDay);$('words').value='';if(!post.status.teamed)await sharing()}finally{btn.disabled=false}
+ try{await post.add('note',value,intendedDay);$('words').value='';if(!post.status.teamed||post.status.syncState==='offline')await sharing()}finally{btn.disabled=false}
 };
 $('paper').onclick=atlasDetail;$('dayRange').oninput=dailyData;$('prev').onclick=()=>showStation(station-1);$('next').onclick=()=>showStation(station+1);
-const spread=document.querySelector('.spread');let finger;spread.addEventListener('touchstart',e=>{finger=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});spread.addEventListener('touchend',e=>{if(!finger)return;const x=e.changedTouches[0].clientX-finger[0],y=e.changedTouches[0].clientY-finger[1];finger=null;if(Math.abs(x)>42&&Math.abs(x)>1.4*Math.abs(y))showStation(station+(x<0?1:-1))},{passive:true});
+const spread=document.querySelector('.spread');let finger;spread.addEventListener('touchstart',e=>{finger=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});spread.addEventListener('touchend',e=>{if(!finger)return;const x=e.changedTouches[0].clientX-finger[0],y=e.changedTouches[0].clientY-finger[1];finger=null;if(Math.abs(x)>42&&Math.abs(x)>1.4*Math.abs(y))showStation(station+(x<0?1:-1));else if(e.target.closest('.paper')&&Math.abs(y)>42&&Math.abs(y)>1.4*Math.abs(x))showStation(station+(y<0?1:-1))},{passive:true});
 for(let i=0;i<6;i++){const btn=make('button');btn.setAttribute('aria-label','第'+(i+1)+'站，'+stations[i]);btn.onclick=()=>showStation(i);$('dots').append(btn)}
 for(const group of Object.values(sources))for(const [title,href] of group){const a=make('a',title);a.href=href;a.target='_blank';a.rel='noopener noreferrer';const p=make('p');p.append(a);$('refs').append(p)}
 try{
  [journey,post]=await Promise.all([fetch('art/journey.json').then(r=>r.json()),openPost(refresh)]);
- day=post.initialDay;const stationParam=Number(new URLSearchParams(location.search).get("s"));showStation(Number.isInteger(stationParam)?stationParam:0);refresh();
+ day=post.initialDay;const stationParam=Number(new URLSearchParams(location.search).get("s"));showStation(Number.isInteger(stationParam)&&stationParam>=0&&stationParam<=5?stationParam:0);refresh();
 }catch{ $('lead').textContent='这一页还没载好，请检查连接后刷新。';$('send').disabled=true;$('invite').disabled=true;}
 function rollover(){const now=today();if(now!==clockDay){if(day===clockDay)day=now;clockDay=now;refresh()}}
 document.addEventListener('visibilitychange',rollover);setInterval(rollover,30000);
