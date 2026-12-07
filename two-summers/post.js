@@ -121,6 +121,10 @@ export async function openPost(onChange) {
  get status(){return {teamed,reaching,syncState,lastReach,synced,saved,ack}}};
  if(teamed) setTimeout(sync,0);
  setInterval(()=>{if(teamed&&!document.hidden)void sync()},18000);
+ window.addEventListener('hashchange',()=>{
+   const next=new URLSearchParams(location.hash.slice(1));
+   if(validRoom(next.get('f')) && (next.get('f')!==room || next.has('p') || next.has('d'))) location.reload();
+ });
  window.addEventListener('online',sync);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&teamed)void sync()});
  return publicApi;
