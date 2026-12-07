@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f6f5ee"><meta name="description" content="跟一只北极燕鸥飞过两个夏天。两地猜同一道鸟题，让候鸟捎一句家信。"><title>北极燕鸥的两个夏天</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><h1>北极燕鸥的<span>两个夏天</span></h1><button class="how" id="how">共玩方式</button></header>
+<section class="spread" aria-label="北极燕鸥研究航图">
+<div class="folio"><div class="picture"><img id="bird" src="art/tern0.webp" alt="绘本里的北极燕鸥展开长翼"></div><div class="station"><div class="folio-label" id="mapcount">G1 · 01 / 06</div><h2 id="place">波罗的海</h2><time id="stamp">2013.07.21</time></div></div>
+<button class="paper" id="paper" aria-label="放大纸屏原图，查看逐日定位"><img id="map" src="art/map0.png" alt="第一站的板上原图，波罗的海繁殖区带有空心圆标记"></button>
+</section>
+<nav class="stations" aria-label="拨动航图"><button id="prev" aria-label="上一站">上一站</button><div id="dots"></div><button id="next" aria-label="下一站">下一站</button></nav>
+<section class="page" id="game"><div class="running"><span id="dateline"></span><span id="familyMark"></span></div><h2 id="qtitle">今天的鸟谜</h2><p id="lead"></p><div id="clue"></div><div id="answers" class="choices"></div><div id="reveal" hidden aria-live="polite"></div><div id="returnToday" hidden><button class="text">回到今天</button></div></section>
+<section class="mail"><div class="running"><span>候鸟捎信</span><button class="text" id="history">以前的信</button></div><h2 id="mailtitle">你那边的鸟，今天飞起来了吗？</h2><div id="letters"></div><form id="form"><label class="sr" for="words">给家人捎一句</label><textarea id="words" maxlength="160" rows="2" placeholder="给家人捎一句，也可以替孩子写……"></textarea><div class="sendrow"><small id="state" role="status"></small><button class="solid" id="send" type="submit">把信交给燕鸥</button></div></form><button id="give" class="inline">把这页寄给家人</button></section>
+<details class="notes"><summary>野外录音与航图出处</summary><p>北极燕鸥的巢区叫声，Doug Hynes 录于加拿大曼尼托巴省。节选开头 11.6 秒，调整音量并淡入淡出。手机点播放才会出声。</p><audio controls preload="none" src="art/tern-call.mp3" aria-label="北极燕鸥的巢区叫声"></audio><div id="refs"></div><p>六幅黑白地图沿用墨水屏原图。空心圆标繁殖区，实点为个体估位，竖线标已知经度，虚线示意群体航线。彩色鸟姿是项目绘本插画。起飞谜题取意于《何以为鸟》的家庭阅读。</p></details>
+</main>
+<dialog id="shareDialog"><button class="x" aria-label="关闭">关闭</button><div class="running">共玩方式</div><h2>让燕鸥捎给家人</h2><p>在一起时，一个人演，另一个人猜。分隔两地时，把同一页寄过去。家人点开就加入这一组，可以晚些再回信。</p><button class="solid large" id="invite">分享家庭邀请</button><label id="copyLabel" hidden>这组家庭的邀请链接<input id="copyUrl" readonly inputmode="url"></label><p class="fine" id="shareResult" role="status"></p><p class="fine">收到邀请的人可以看这组家信。请私发给家人。网络不通时，新生成的链接也会捎上最近几条回应。</p></dialog>
+<dialog id="historyDialog"><button class="x" aria-label="关闭">关闭</button><div class="running">候鸟捎信</div><h2>我们一起飞过的日子</h2><div id="past"></div></dialog>
+<dialog id="atlasDialog"><button class="x" aria-label="关闭">关闭</button><div class="running">研究记录 · G1</div><h2 id="atlasPlace"></h2><img id="fullPaper" alt="墨水屏完整原页"><p id="mapfact"></p><details><summary>看这只鸟的逐日定位</summary><label for="dayRange" id="dailyData"></label><input id="dayRange" type="range" min="0" max="279" value="0"><p class="fine">光照记录能估算的位置因日而异。拖动可逐日查看。</p></details></dialog>
+<noscript>请开启 JavaScript 以拨动航图、接收家信。</noscript>
+<script type="module" src="app.js"></script></body></html>

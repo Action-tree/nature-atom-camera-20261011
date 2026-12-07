@@ -1,0 +1,37 @@
+{
+  "audio": {
+    "file": "tern-call.mp3",
+    "title": "Arctic Tern · XC564600",
+    "species": "北极燕鸥（Sterna paradisaea）",
+    "recordist": "Doug Hynes",
+    "recorded": "2010-06-20，加拿大曼尼托巴省 Churchill Northern Studies Centre 附近",
+    "description": "一对成年北极燕鸥在巢区附近发出警戒声。录音者标注了警戒鸣声和飞行鸣声。",
+    "source": "https://xeno-canto.org/564600",
+    "file_page": "https://commons.wikimedia.org/wiki/File:Sterna_paradisaea_-_Arctic_Tern_XC564600.mp3",
+    "license": "原录音与本剪辑均采用 CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "edit": "保留原录音 0.00–11.60 秒，降低 4 dB，首尾分别淡入 0.03 秒、淡出 0.10 秒，重编码为单声道 MP3。"
+  },
+  "references": [
+    {
+      "claim": "绿头鸭能从水面直接跃起。",
+      "source": "纽约州环境保护厅《The Mallard》，第 18 页",
+      "url": "https://extapps.dec.ny.gov/docs/administration_pdf/mallard1008.pdf#page=4"
+    },
+    {
+      "claim": "普通潜鸟从湖面起飞时需要一段水上助跑距离。",
+      "source": "美国明尼苏达州自然资源部《Common loon》",
+      "url": "https://www.dnr.state.mn.us/birds/commonloon.html"
+    },
+    {
+      "claim": "上海崇明东滩位于长江口，泥滩为迁徙水鸟提供食物，小天鹅会在这里越冬。",
+      "source": "国家林业和草原局《上海崇明东滩国际重要湿地：河口型潮汐滩涂湿地》",
+      "url": "https://www.forestry.gov.cn/c/www/sd/50783.jhtml"
+    },
+    {
+      "claim": "大理洱海部分湖湾冬季可见成群的红嘴鸥、绿头鸭和骨顶鸡。",
+      "source": "云南省林业和草原局《云南首个！大理荣膺“国际湿地城市”》",
+      "url": "https://lcj.yn.gov.cn/special/2025/0725/6904.html"
+    }
+  ]
+}
