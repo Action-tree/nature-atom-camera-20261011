@@ -1,5 +1,5 @@
-import {mornings,sources,stations} from './content.js';
-import {openPost,today,dateOf} from './post.js';
+import {mornings,sources,stations} from './content.js?v=family2';
+import {openPost,today,dateOf} from './post.js?v=family2';
 const $=id=>document.getElementById(id);
 const make=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
 const pad=n=>String(n).padStart(2,'0');
@@ -70,7 +70,7 @@ function refresh(){
  }
  $('mailtitle').textContent=q.invite;
  const earlier=all.filter(e=>e.type==='note'&&e.day<day).at(-1);
- const trail=$('memory');trail.replaceChildren();if(earlier){
+ const trail=$('memory');trail?.replaceChildren();if(trail&&earlier){
    const b=make('button','上次捎来的线索 · '+earlier.value,'text');b.onclick=()=>{day=earlier.day;refresh();$('mailtitle').scrollIntoView()};trail.append(b);
  }
  const records=$('letters');records.replaceChildren();
